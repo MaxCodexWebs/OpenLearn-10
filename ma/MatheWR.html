@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Daten &amp; Zufälle · Mathematik Klasse 10</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070D19;--bg2:#0B1426;--card:#101D32;--card2:#152641;
+  --pri:#2563EB;--acc:#60A5FA;--cy:#38BDF8;
+  --tx:#F1F5F9;--tx2:#A8B6CA;--tx3:#71839C;
+  --ok:#22C55E;--warn:#F59E0B;--err:#EF4444;
+  --line:rgba(96,165,250,.16);--line2:rgba(96,165,250,.34);
+  --r:14px;--sh:0 12px 32px rgba(2,8,20,.55);
+  --fd:"Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --fb:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fm:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",Menlo,monospace;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-family:var(--fb);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+ radial-gradient(900px 520px at 88% -12%,rgba(37,99,235,.17),transparent 62%),
+ radial-gradient(720px 460px at -12% 28%,rgba(56,189,248,.10),transparent 60%),
+ radial-gradient(900px 620px at 55% 118%,rgba(37,99,235,.12),transparent 60%),var(--bg)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background-image:linear-gradient(rgba(96,165,250,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(96,165,250,.045) 1px,transparent 1px);
+ background-size:46px 46px;
+ -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+::selection{background:rgba(37,99,235,.55)}
+h1,h2,h3,h4{font-family:var(--fd);line-height:1.2;letter-spacing:-.015em}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+header#top{position:sticky;top:0;z-index:60;background:rgba(7,13,25,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--tx)}
+.logo{width:40px;height:40px;border-radius:11px;flex:none;display:grid;place-items:center;
+ background:linear-gradient(145deg,#2563EB,#0EA5E9 80%);box-shadow:0 4px 14px rgba(37,99,235,.45),inset 0 1px 0 rgba(255,255,255,.35);font-family:var(--fm);font-weight:700;font-size:19px;color:#fff}
+.brand b{font-family:var(--fd);font-size:1.06rem;letter-spacing:-.01em;display:block;line-height:1.1}
+.brand small{color:var(--tx3);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(16,29,50,.7);border-radius:999px;padding:6px 13px;font-size:.82rem;color:var(--tx2);white-space:nowrap}
+.chip b{color:var(--tx);font-family:var(--fm)}
+button{font-family:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:44px;padding:.55em 1.15em;border-radius:12px;border:1px solid var(--line2);
+ background:linear-gradient(180deg,#1B2F4F,#122340);color:var(--tx);font-weight:600;font-size:.95rem;cursor:pointer;text-decoration:none;
+ transition:transform .16s ease,box-shadow .2s ease,border-color .2s ease,background .2s}
+.btn:hover{transform:translateY(-1px);border-color:rgba(147,197,253,.6);box-shadow:0 8px 20px rgba(37,99,235,.28)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.pri{background:linear-gradient(180deg,#3B82F6,#1D4ED8);border-color:rgba(147,197,253,.55);box-shadow:0 6px 18px rgba(37,99,235,.35)}
+.btn.pri:hover{box-shadow:0 10px 26px rgba(37,99,235,.5)}
+.btn.ok{background:linear-gradient(180deg,#16A34A,#15803D);border-color:rgba(134,239,172,.4)}
+.btn.ghost{background:transparent;border-color:var(--line)}
+.btn.sm{min-height:38px;padding:.35em .85em;font-size:.85rem;border-radius:10px}
+.btn.on{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0 4px 14px rgba(56,189,248,.3)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);gap:0;max-width:1320px;margin:0 auto;align-items:start}
+nav#nav{position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;padding:16px 10px 30px 14px;background:rgba(11,20,38,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-right:1px solid var(--line);scrollbar-width:thin}
+.ngl{display:block;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--tx3);margin:16px 10px 6px}
+nav#nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:2px 0;border-radius:10px;color:var(--tx2);text-decoration:none;font-size:.92rem;border:1px solid transparent;transition:background .15s,color .15s,transform .15s}
+nav#nav a:hover{background:rgba(37,99,235,.12);color:var(--tx);transform:translateX(2px)}
+nav#nav a[aria-current=page]{background:linear-gradient(90deg,rgba(37,99,235,.28),rgba(37,99,235,.08));color:#fff;border-color:var(--line2)}
+nav#nav a[aria-current=page]::before{content:"";width:5px;height:18px;border-radius:3px;background:linear-gradient(180deg,var(--cy),var(--pri));flex:none}
+nav#nav .k{font-family:var(--fm);font-size:.72rem;color:var(--tx3);width:18px;text-align:center;flex:none}
+main{padding:22px clamp(14px,3vw,38px) 80px;min-width:0}
+footer#foot{max-width:1320px;margin:0 auto;padding:18px;color:var(--tx3);font-size:.8rem;border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap}
+
+.page{display:none}
+.page.act{display:block;animation:pagein .38s ease both}
+@keyframes pagein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ph{margin:6px 0 24px}
+.ph .kick{font-family:var(--fm);font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cy)}
+.ph h1{font-size:clamp(1.7rem,4.2vw,2.5rem);font-weight:800;margin:.2em 0 .3em}
+.ph .lead{color:var(--tx2);max-width:70ch;font-size:1.02rem}
+.card{background:linear-gradient(180deg,rgba(21,38,65,.92),rgba(16,29,50,.88));border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:20px;position:relative;contain:layout style}
+.card::before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(160,205,255,.4),transparent);pointer-events:none}
+.card+.card,.card+.grid2,.grid2+.card{margin-top:16px}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:16px}
+h2.blk{font-size:1.28rem;margin:34px 0 12px;padding-left:13px;border-left:3px solid var(--pri);display:flex;align-items:center;gap:10px}
+h2.blk .no{font-family:var(--fm);font-size:.78rem;color:var(--cy);border:1px solid var(--line2);border-radius:7px;padding:2px 7px;background:rgba(37,99,235,.12)}
+h3{font-size:1.05rem;margin:14px 0 8px;color:var(--acc)}
+p+p,p+ul,ul+p{margin-top:.6em}
+li{margin:.3em 0 0 1.2em}
+.def{border-left:3px solid var(--cy);background:rgba(56,189,248,.07);border-radius:0 12px 12px 0;padding:14px 16px;margin:14px 0}
+.def b.t{color:var(--cy);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;display:block;margin-bottom:4px}
+.frm{font-family:var(--fm);background:linear-gradient(180deg,rgba(37,99,235,.16),rgba(37,99,235,.05));border:1px solid rgba(96,165,250,.3);border-radius:12px;padding:14px 16px;margin:14px 0;text-align:center;font-size:1.05rem;color:#DCEBFF;overflow-x:auto}
+.frm small{display:block;font-size:.72rem;color:var(--tx3);margin-top:6px;font-family:var(--fb)}
+.merke{border-left:3px solid var(--ok);background:rgba(34,197,94,.07);border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:.95rem}
+.merke b.t,.warn b.t{font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;display:block;margin-bottom:3px}
+.merke b.t{color:var(--ok)}
+.warn{border-left:3px solid var(--warn);background:rgba(245,158,11,.07);border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0;font-size:.95rem}
+.warn b.t{color:var(--warn)}
+.mono{font-family:var(--fm)}
+.pill{display:inline-block;font-family:var(--fm);font-size:.85em;background:rgba(37,99,235,.16);border:1px solid var(--line2);border-radius:8px;padding:1px 8px;color:#DCEBFF}
+
+.steps{border:1px dashed var(--line2);border-radius:12px;padding:14px 16px;margin:14px 0;background:rgba(11,20,38,.5)}
+.steps .st{display:none;padding:8px 0;border-bottom:1px solid rgba(96,165,250,.08)}
+.steps .st.on{display:block;animation:pagein .3s ease both}
+.steps .st:last-of-type{border-bottom:0}
+.steps .steptitle{font-family:var(--fm);font-size:.72rem;color:var(--cy);letter-spacing:.14em;text-transform:uppercase}
+
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:.93rem}
+.tbl th,.tbl td{border:1px solid var(--line);padding:8px 10px;text-align:center}
+.tbl th{background:rgba(37,99,235,.14);color:#DCEBFF;font-weight:600}
+.tbl td{font-family:var(--fm)}
+.tbl .cap{text-align:left;font-family:var(--fb);color:var(--tx3);font-size:.8rem;border:0;padding-top:6px}
+
+.chart{width:100%;height:auto;display:block;background:rgba(11,20,38,.45);border:1px solid var(--line);border-radius:12px;padding:6px}
+.chart text{font-family:var(--fm);font-size:11px;fill:#A8B6CA}
+.chart .hl1{fill:#38BDF8}.chart .hl2{fill:#2563EB}.chart .hl3{fill:#60A5FA}
+
+.exw{border:1px solid var(--line2);border-radius:var(--r);background:linear-gradient(180deg,rgba(21,38,65,.95),rgba(16,29,50,.92));padding:18px;margin:14px 0;position:relative;overflow:hidden}
+.exw::after{content:"";position:absolute;top:0;left:0;width:44px;height:3px;background:linear-gradient(90deg,var(--cy),transparent)}
+.exq{font-weight:600;font-size:1.02rem;margin-bottom:12px}
+.exq .pts{float:right;font-family:var(--fm);font-size:.75rem;color:var(--tx3)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;min-height:44px;padding:10px 13px;border-radius:11px;border:1px solid var(--line);background:rgba(11,20,38,.6);cursor:pointer;font-size:.95rem;transition:border-color .15s,background .15s,transform .12s}
+.opt:hover{border-color:var(--line2);background:rgba(37,99,235,.12);transform:translateX(2px)}
+.opt .mk{width:20px;height:20px;flex:none;border:2px solid var(--tx3);border-radius:50%;margin-top:2px;position:relative}
+.opt.sel{border-color:var(--cy);background:rgba(56,189,248,.12)}
+.opt.sel .mk{border-color:var(--cy)}
+.opt.sel .mk::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--cy)}
+.opt.right{border-color:var(--ok);background:rgba(34,197,94,.14)}
+.opt.wrong{border-color:var(--err);background:rgba(239,68,68,.12)}
+.inp{width:100%;max-width:340px;min-height:46px;background:#0A1526;border:1px solid var(--line2);border-radius:11px;color:var(--tx);font-family:var(--fm);font-size:1rem;padding:9px 13px;transition:border-color .15s,box-shadow .15s}
+.inp:focus{outline:none;border-color:var(--cy);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+.inp.ok{border-color:var(--ok)} .inp.bad{border-color:var(--err)}
+.fld{margin:10px 0}
+.fld label{display:block;font-size:.88rem;color:var(--tx2);margin-bottom:5px}
+.exctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.fb{margin-top:12px;border-radius:11px;padding:12px 14px;font-size:.95rem;display:none;animation:pagein .25s ease both}
+.fb.show{display:block}
+.fb.good{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45)}
+.fb.bads{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.45)}
+.fb b.ic{font-family:var(--fm)}
+.hintbox{margin-top:10px;display:grid;gap:6px}
+.hint{background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.35);border-radius:10px;padding:9px 12px;font-size:.9rem;animation:pagein .25s ease both}
+.badge{font-family:var(--fm);font-size:.68rem;letter-spacing:.1em;border-radius:6px;padding:2px 7px;border:1px solid var(--line2);color:var(--tx2);text-transform:uppercase}
+.badge.l1{color:#7DD3FC;border-color:rgba(125,211,252,.4)}
+.badge.l2{color:#FCD34D;border-color:rgba(252,211,77,.4)}
+.badge.l3{color:#FCA5A5;border-color:rgba(252,165,165,.4)}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mcol{display:grid;gap:8px}
+.mit{min-height:44px;border:1px solid var(--line);background:rgba(11,20,38,.6);border-radius:10px;padding:9px 12px;font-size:.9rem;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.mit.sel{border-color:var(--cy);background:rgba(56,189,248,.13)}
+.mit.done{border-color:var(--acc)}
+.mit .tag{font-family:var(--fm);color:var(--cy);margin-right:6px}
+
+.dash{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+.ring{transform:rotate(-90deg)}
+.ring .bgc{stroke:rgba(96,165,250,.15)}
+.ring .fgc{stroke:url(#rg);stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1)}
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.stat{background:rgba(11,20,38,.55);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{font-family:var(--fm);font-size:1.45rem;display:block;color:#fff}
+.stat span{font-size:.76rem;color:var(--tx3);letter-spacing:.06em;text-transform:uppercase}
+.tgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));margin-top:14px}
+.tcard{display:block;text-decoration:none;color:var(--tx);border:1px solid var(--line);border-radius:13px;padding:14px;background:linear-gradient(180deg,rgba(21,38,65,.9),rgba(16,29,50,.85));transition:transform .16s,border-color .2s,box-shadow .2s;position:relative;overflow:hidden}
+.tcard:hover{transform:translateY(-3px);border-color:rgba(147,197,253,.5);box-shadow:0 10px 26px rgba(37,99,235,.28)}
+.tcard .big{font-family:var(--fm);font-size:1.5rem;color:var(--cy);opacity:.9}
+.tcard h3{margin:6px 0 2px;font-size:.98rem;color:#fff}
+.tcard p{font-size:.8rem;color:var(--tx3);line-height:1.4}
+.pbar{height:5px;border-radius:4px;background:rgba(96,165,250,.14);margin-top:10px;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--pri),var(--cy));transition:width .7s ease}
+.wide{grid-column:1/-1}
+.pulse{animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.25)}50%{box-shadow:0 0 0 9px rgba(56,189,248,0)}}
+
+.wheelwrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.wheelG{transition:transform 2.1s cubic-bezier(.14,.65,.12,1)}
+.wtab{flex:1;min-width:210px}
+.tool{display:grid;gap:10px}
+.tool .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nin{width:74px;min-height:44px;text-align:center}
+
+.timerchip{font-family:var(--fm);font-size:1.05rem;border:1px solid var(--line2);border-radius:10px;padding:8px 14px;background:rgba(11,20,38,.7)}
+.timerchip.low{color:var(--err);border-color:rgba(239,68,68,.5);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.rep{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:rgba(11,20,38,.5)}
+.rep .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+
+.stt{font-size:.75rem;font-family:var(--fm);border-radius:7px;padding:3px 9px;border:1px solid}
+.stt.g{color:#86EFAC;border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.1)}
+.stt.y{color:#FCD34D;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}
+.stt.r{color:#FCA5A5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1)}
+.stt.n{color:var(--tx3);border-color:var(--line)}
+
+.fcc{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(11,20,38,.55)}
+.fcc h4{color:#fff;margin-bottom:8px}
+.fcb{margin-top:10px;font-size:.92rem;color:var(--tx2);border-top:1px dashed var(--line2);padding-top:10px}
+.hidden{display:none}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:rgba(16,29,50,.95);border:1px solid var(--line2);color:var(--tx);padding:11px 18px;border-radius:12px;font-size:.9rem;transition:opacity .25s,transform .25s;z-index:99;box-shadow:var(--sh);max-width:92vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:36px;flex-wrap:wrap}
+
+@media(max-width:920px){
+  .app{grid-template-columns:1fr}
+  nav#nav{position:sticky;top:58px;height:auto;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px;background:rgba(7,13,25,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:none}
+  nav#nav::-webkit-scrollbar{display:none}
+  .ngl{display:none}
+  nav#nav div.ng{display:flex;gap:6px}
+  nav#nav a{white-space:nowrap;padding:8px 13px;border:1px solid var(--line);background:rgba(16,29,50,.6)}
+  nav#nav a[aria-current=page]::before{display:none}
+  .dash{grid-template-columns:1fr}
+  main{padding-top:14px}
+}
+@media(max-width:560px){
+  .brand small{display:none}
+  .match{grid-template-columns:1fr}
+  .statrow{grid-template-columns:repeat(2,1fr)}
+}
+
+body.perf::after{display:none}
+body.perf::before{background:var(--bg)}
+body.perf header#top,body.perf nav#nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg2)}
+body.perf .card,body.perf .exw,body.perf .tcard{box-shadow:none;background:var(--card)}
+body.perf .page.act{animation:none}
+body.perf *{animation-duration:.001s!important;transition-duration:.001s!important}
+body.perf .steps .st.on{animation:none}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="bar">
+    <a class="brand" href="#/home" aria-label="Zur Übersicht">
+      <span class="logo" aria-hidden="true">&#937;</span>
+      <span><b>Daten &amp; Zufälle</b><small>Mathematik · Klasse 10 · offline</small></span>
+    </a>
+    <div class="spacer"></div>
+    <span class="chip" title="Gesamtquote richtiger Antworten">Treffer <b id="pctChip">–</b></span>
+    <button class="btn sm ghost" id="btnPerf" aria-pressed="false" title="Sparsame Darstellung ohne Effekte">&#9889; Performance</button>
+  </div>
+</header>
+
+<div class="app">
+<nav id="nav" aria-label="Hauptnavigation">
+  <div class="ng"><span class="ngl">Übersicht</span>
+    <a href="#/home"><span class="k">&#9635;</span>Lernübersicht</a>
+  </div>
+  <div class="ng"><span class="ngl">Themen</span>
+    <a href="#/grundlagen"><span class="k">A</span>Grundlagen</a>
+    <a href="#/statistik"><span class="k">B</span>Statistik</a>
+    <a href="#/boxplots"><span class="k">C</span>Boxplots</a>
+    <a href="#/wahrscheinlichkeit"><span class="k">D</span>Wahrscheinlichkeit</a>
+    <a href="#/experimente"><span class="k">E</span>Zufallsexperimente</a>
+    <a href="#/baum"><span class="k">F</span>Baumdiagramme</a>
+    <a href="#/gegen"><span class="k">G</span>Gegenereignis</a>
+    <a href="#/vierfelder"><span class="k">H</span>Vierfeldertafel</a>
+    <a href="#/fehler"><span class="k">I</span>Typische Fehler</a>
+    <a href="#/formeln"><span class="k">&#931;</span>Formelsammlung</a>
+  </div>
+  <div class="ng"><span class="ngl">Training</span>
+    <a href="#/uebungen"><span class="k">&#9998;</span>Übungsmodus</a>
+    <a href="#/arbeit"><span class="k">&#9201;</span>Klassenarbeit</a>
+    <a href="#/fortschritt"><span class="k">&#9684;</span>Lernfortschritt</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ==================== DASHBOARD ==================== -->
+<section class="page" id="pg-home" data-title="Lernübersicht">
+  <div class="ph">
+    <span class="kick">Interaktive Lernumgebung · komplett offline</span>
+    <h1>Daten &amp; Zufälle</h1>
+    <p class="lead" id="greet">Willkommen! Hier lernst du Statistik, Wahrscheinlichkeitsrechnung und Zufallsexperimente – mit Erklärungen, Rechnern, Übungen und einer echten Klassenarbeits-Simulation.</p>
+  </div>
+
+  <div class="dash">
+    <div class="card" id="dashMain">
+      <h2 style="font-size:1.15rem">Dein Lernstand</h2>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <svg class="ring" width="132" height="132" viewBox="0 0 132 132" role="img" aria-labelledby="ringT">
+          <title id="ringT">Fortschrittsring</title>
+          <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>
+          <circle class="bgc" cx="66" cy="66" r="56" fill="none" stroke-width="11"/>
+          <circle class="fgc" id="ringFg" cx="66" cy="66" r="56" fill="none" stroke-width="11" stroke-dasharray="351.9" stroke-dashoffset="351.9"/>
+          <text x="66" y="63" text-anchor="middle" style="font:700 24px var(--fm);fill:#fff" transform="rotate(90 66 66)" id="ringTxt">0 %</text>
+          <text x="66" y="82" text-anchor="middle" style="font:11px var(--fb);fill:#71839C" transform="rotate(90 66 66)">gelernt</text>
+        </svg>
+        <div class="statrow" style="flex:1;min-width:240px">
+          <div class="stat"><b id="stDone">0</b><span>Aufgaben bearbeitet</span></div>
+          <div class="stat"><b id="stRight">0</b><span>Richtige Antworten</span></div>
+          <div class="stat"><b id="stAcc">–</b><span>Quote</span></div>
+          <div class="stat"><b id="stSeen">0</b><span>Themen angesehen</span></div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:16px">
+        <div class="card" style="margin:0">
+          <h3 style="margin-top:0">Zuletzt bearbeitet</h3>
+          <p id="lastTopic" style="color:var(--tx2)">Noch nichts bearbeitet – leg mit den Grundlagen los!</p>
+        </div>
+        <div class="card" style="margin:0;border-color:rgba(56,189,248,.4)">
+          <h3 style="margin-top:0">Empfohlener nächster Schritt</h3>
+          <p id="recWhy" style="color:var(--tx2);font-size:.9rem;margin-bottom:10px">…</p>
+          <a class="btn pri sm" id="recBtn" href="#/grundlagen">Jetzt lernen &rarr;</a>
+        </div>
+      </div>
+
+      <h2 style="font-size:1.15rem;margin-top:22px">Alle Lernbereiche</h2>
+      <div class="tgrid" id="topicGrid"></div>
+
+      <a class="tcard wide pulse" href="#/arbeit" style="margin-top:12px">
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <span class="big" aria-hidden="true">&#9201;</span>
+          <div style="flex:1;min-width:200px">
+            <h3>Klassenarbeits-Simulator</h3>
+            <p>Realistische Arbeit mit zufälligen Aufgabenvarianten, optionalem Timer, Punkten, Musterlösungen und Themenanalyse.</p>
+          </div>
+          <span class="btn pri sm">Direkt starten</span>
+        </div>
+      </a>
+    </div>
+
+    <div style="display:grid;gap:16px">
+      <div class="card">
+        <h3 style="margin-top:0">Zum Warmwerden: Dreh das Glücksrad</h3>
+        <p style="font-size:.85rem;color:var(--tx3)">Rot hat 4 von 8 Feldern – wie groß ist P(rot)? Beobachte, was bei vielen Drehungen passiert.</p>
+        <div id="wheelHome"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Merksatz des Tages</h3>
+        <p class="frm" style="margin:6px 0 0">P(A) = günstige Ergebnisse &divide; mögliche Ergebnisse<small>nur bei Laplace-Experimenten (alle Ergebnisse gleich wahrscheinlich)</small></p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">So lernst du hier</h3>
+        <ul style="font-size:.9rem;color:var(--tx2)">
+          <li>Thema lesen – Definitionen und Beispiele Schritt für Schritt.</li>
+          <li>Mini-Übung am Ende jedes Themas machen.</li>
+          <li>Falsche Antworten landen automatisch im Fehlertraining.</li>
+          <li>Zum Schluss: Klassenarbeit unter echten Bedingungen.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== A · GRUNDLAGEN ==================== -->
+<section class="page" id="pg-grundlagen" data-title="Grundlagen der Wahrscheinlichkeit">
+  <div class="ph">
+    <span class="kick">Lernbereich A</span>
+    <h1>Grundlagen der Wahrscheinlichkeit</h1>
+    <p class="lead">Bevor du rechnest, brauchst du saubere Begriffe: Zufallsexperiment, Ergebnis, Ergebnismenge, Ereignis. Diese Seite erklärt alle Bausteine.</p>
+  </div>
+
+  <h2 class="blk"><span class="no">A1</span>Zufallsexperiment</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Ein <b>Zufallsexperiment</b> ist ein Versuch, dessen konkretes Ergebnis vorher nicht sicher feststeht. Es kann unter gleichen Bedingungen beliebig oft wiederholt werden.</div>
+    <p><b>Beispiele:</b> Würfeln, eine Münze werfen, ein Glücksrad drehen, eine Kugel aus einer Urne ziehen, eine Karte aus einem Kartenspiel ziehen.</p>
+    <ul>
+      <li>Das <b>Ergebnis ist nicht vorhersagbar</b> – bei gleicher Vorbereitung kann jedes Mal etwas anderes herauskommen.</li>
+      <li>Das Experiment ist <b>wiederholbar</b> – die Bedingungen bleiben gleich.</li>
+    </ul>
+    <p>Bei Wiederholungen <b>bleibt gleich</b>: die Menge aller möglichen Ergebnisse. <b>Es verändert sich</b>: das konkrete Ergebnis jedes Durchgangs.</p>
+    <div class="warn"><b class="t">Abgrenzung</b>„Morgen regnet es" ist kein Zufallsexperiment im mathematischen Sinn, denn es lässt sich nicht beliebig unter gleichen Bedingungen wiederholen.</div>
+  </div>
+
+  <h2 class="blk"><span class="no">A2</span>Ergebnis</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Ein <b>Ergebnis</b> ist ein einzelner möglicher Ausgang eines Zufallsexperiments.</div>
+    <p>Beispiel: Beim einmaligen Würfeln ist ein mögliches Ergebnis die <span class="pill">4</span>. Weitere mögliche Ergebnisse sind 1, 2, 3, 5 und 6.</p>
+  </div>
+
+  <h2 class="blk"><span class="no">A3</span>Ergebnismenge &Omega;</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Die <b>Ergebnismenge &Omega;</b> enthält <b>alle</b> möglichen Ergebnisse eines Zufallsexperiments.</div>
+    <div class="frm">Würfel: &Omega; = {1, 2, 3, 4, 5, 6}<br>Münzwurf: &Omega; = {K, Z}<br>Zweimaliger Münzwurf: &Omega; = {(K,K), (K,Z), (Z,K), (Z,Z)}</div>
+    <ul>
+      <li><b>Vollständigkeit:</b> Jedes mögliche Ergebnis muss enthalten sein.</li>
+      <li><b>Keine unmöglichen Ergebnisse:</b> Eine „7" hat im Würfel-&Omega; nichts zu suchen.</li>
+      <li><b>Reihenfolge zählt:</b> (K,Z) und (Z,K) sind zwei verschiedene Ergebnisse!</li>
+    </ul>
+  </div>
+
+  <h2 class="blk"><span class="no">A4</span>Ereignis</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Ein <b>Ereignis</b> ist eine <b>Teilmenge der Ergebnismenge</b>.</div>
+    <p>Beispiel: Ein Würfel wird einmal geworfen, &Omega; = {1, 2, 3, 4, 5, 6}.</p>
+    <p>Ereignis A: „Es wird eine gerade Zahl gewürfelt." &rarr; <span class="pill">A = {2, 4, 6}</span></p>
+    <table class="tbl"><tr><th>Ereignis (in Worten)</th><th>Als Menge</th></tr>
+      <tr><td style="font-family:var(--fb)">Eine Zahl größer als 3</td><td>{4, 5, 6}</td></tr>
+      <tr><td style="font-family:var(--fb)">Eine ungerade Zahl</td><td>{1, 3, 5}</td></tr>
+      <tr><td style="font-family:var(--fb)">Eine Zahl kleiner als 5</td><td>{1, 2, 3, 4}</td></tr>
+    </table>
+    <div class="merke"><b class="t">Ergebnis oder Ereignis?</b>Ein <b>Ergebnis</b> ist ein einzelnes Element von &Omega; (z.&nbsp;B. die 4). Ein <b>Ereignis</b> ist eine Menge von Ergebnissen (z.&nbsp;B. {2, 4, 6}).</div>
+  </div>
+
+  <h2 class="blk"><span class="no">A5</span>Elementarereignis</h2>
+  <div class="card">
+    <p>Ein <b>Elementarereignis</b> besteht aus <b>genau einem einzigen</b> Ergebnis. Beispiel: <span class="pill">A = {3}</span>.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">A6 · Sicheres Ereignis</h3>
+      <p>Ein Ereignis, das <b>bei jedem möglichen Versuch eintritt</b>.</p>
+      <div class="frm">P(A) = 1 = 100&nbsp;%</div>
+      <p>Beispiel: „Beim Würfeln eine Zahl kleiner als 7".</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">A7 · Unmögliches Ereignis</h3>
+      <p>Ein Ereignis, das <b>niemals eintreten kann</b>.</p>
+      <div class="frm">P(A) = 0 = 0&nbsp;%</div>
+      <p>Beispiel: Mit einem normalen Würfel eine 8 würfeln.</p>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">A8</span>Günstige Ergebnisse</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b><b>Günstige Ergebnisse</b> sind genau diejenigen Ergebnisse, die zu dem betrachteten Ereignis gehören.</div>
+    <p>Beispiel: Ereignis „gerade Zahl" &rarr; günstige Ergebnisse = {2, 4, 6}, <b>Anzahl = 3</b>.</p>
+  </div>
+
+  <h2 class="blk"><span class="no">A9</span>Gegenereignis</h2>
+  <div class="card">
+    <p>Das <b>Gegenereignis</b> &#275; enthält alle Ergebnisse von &Omega;, die <b>nicht</b> zu A gehören.</p>
+    <p>Beispiel: A = {2, 4, 6} &rarr; &#275; = {1, 3, 5}.</p>
+    <div class="frm">P(&#275;) = 1 &minus; P(A) &nbsp;&nbsp;und&nbsp;&nbsp; P(A) + P(&#275;) = 1</div>
+  </div>
+
+  <h2 class="blk"><span class="no">A10</span>Laplace-Experiment</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Ein <b>Laplace-Experiment</b> liegt vor, wenn <b>alle möglichen Ergebnisse gleich wahrscheinlich</b> sind.</div>
+    <div class="frm">P(A) = Anzahl günstiger Ergebnisse &divide; Anzahl aller möglichen Ergebnisse</div>
+    <div class="warn"><b class="t">Achtung</b>Diese Formel gilt <b>nur bei Gleichwahrscheinlichkeit</b>. Bei einem Glücksrad mit unterschiedlich großen Feldern darfst du sie <b>nicht</b> verwenden!</div>
+  </div>
+
+  <h2 class="blk"><span class="no">A11</span>Absolute und relative Häufigkeit</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Die <b>absolute Häufigkeit</b> sagt, wie oft ein Ergebnis vorkommt. Die <b>relative Häufigkeit</b> ist der Anteil an allen Versuchen.</div>
+    <div class="frm">relative Häufigkeit = absolute Häufigkeit &divide; Anzahl der Versuche</div>
+    <p><b>Beispiel:</b> Bei 20 Würfen erscheint die 6 insgesamt 4-mal.<br>
+    Absolute Häufigkeit = <span class="pill">4</span> &rarr; Relative Häufigkeit = 4/20 = <span class="pill">0,2 = 20&nbsp;%</span></p>
+  </div>
+
+  <h2 class="blk"><span class="no">A12</span>Gesetz der großen Zahlen</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Bei <b>sehr vielen Wiederholungen</b> nähert sich die relative Häufigkeit eines Ergebnisses immer weiter seiner theoretischen Wahrscheinlichkeit an.</div>
+    <div class="warn"><b class="t">Kein Ausgleichs-Gesetz!</b>Nach fünfmal „Zahl" ist die Chance auf Kopf trotzdem genau 1/2 – die Münze hat kein Gedächtnis.</div>
+    <h3>Simulator: Münzwurf</h3>
+    <p style="font-size:.9rem;color:var(--tx3)">Die blaue Linie zeigt die relative Häufigkeit von „Kopf", die gestrichelte Linie die theoretische Wahrscheinlichkeit 0,5.</p>
+    <div class="tool">
+      <svg class="chart" id="ggnChart" viewBox="0 0 520 210" role="img" aria-label="Liniendiagramm der relativen Kopf-Häufigkeit"></svg>
+      <div class="row">
+        <button class="btn sm" data-ggn="1">+1 Wurf</button>
+        <button class="btn sm" data-ggn="10">+10</button>
+        <button class="btn sm" data-ggn="100">+100</button>
+        <button class="btn sm ghost" data-ggn="0">Zurücksetzen</button>
+        <span class="chip" id="ggnInfo">n = 0 · h(Kopf) = –</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung &amp; Selbstkontrolle</h2>
+  <div class="card">
+    <div class="exm" data-ex="g1"></div>
+    <div class="exm" data-ex="g3"></div>
+    <div class="exm" data-ex="g9"></div>
+    <div class="exm" data-ex="g11"></div>
+    <button class="btn sm" data-mini="grundlagen">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+
+  <div class="pager"><span></span><a class="btn ghost" href="#/statistik">Weiter: Statistik &rarr;</a></div>
+</section>
+
+<!-- ==================== B · STATISTIK ==================== -->
+<section class="page" id="pg-statistik" data-title="Statistik und Datenauswertung">
+  <div class="ph">
+    <span class="kick">Lernbereich B</span>
+    <h1>Statistik und Datenauswertung</h1>
+    <p class="lead">Daten sammeln, ordnen und sinnvoll zusammenfassen: Mittelwert, Median, Modalwert und Spannweite.</p>
+  </div>
+
+  <h2 class="blk"><span class="no">B1</span>Daten und Merkmale</h2>
+  <div class="card">
+    <ul>
+      <li><b>Urliste</b>: die ursprünglich erhobenen Daten, unsortiert.</li>
+      <li><b>Rangliste</b>: die der Größe nach sortierte Datenreihe.</li>
+      <li><b>Merkmal</b>: die untersuchte Eigenschaft (z.&nbsp;B. „Schulnote").</li>
+    </ul>
+    <p><b>Beispiel Schulnoten</b> (Urliste): <span class="mono pill">2 · 3 · 1 · 4 · 2 · 2 · 5 · 3 · 2 · 6</span></p>
+    <p>Sortiert: <span class="mono pill">1 · 2 · 2 · 2 · 2 · 3 · 3 · 4 · 5 · 6</span></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">B2 · Arithmetisches Mittel</h3>
+      <div class="frm">x&#772; = (x&#8321; + x&#8322; + … + x&#8345;) &divide; n</div>
+      <p>Beispiel: Summe = 30, n = 10 &rarr; <b>x&#772; = 3,0</b></p>
+      <div class="warn"><b class="t">Achtung</b>Der Mittelwert reagiert empfindlich auf Ausreißer.</div>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">B3 · Median</h3>
+      <p>Der Wert in der Mitte der <b>sortierten</b> Liste.</p>
+      <ul>
+        <li><b>Ungerade Anzahl:</b> der mittlere Wert.</li>
+        <li><b>Gerade Anzahl:</b> Durchschnitt der beiden mittleren Werte.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">B4 · Modalwert</h3>
+      <p>Der <b>häufigste Wert</b>. Im Beispiel ist es die <b>2</b> (4-mal).</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">B5 · Spannweite</h3>
+      <div class="frm">R = Maximum &minus; Minimum</div>
+      <p>Beispiel: 6 &minus; 1 = <b>5</b>.</p>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">B6</span>Interaktiver Statistik-Rechner</h2>
+  <div class="card">
+    <p style="font-size:.9rem;color:var(--tx3)">Gib eine Datenreihe ein (Zahlen durch Komma oder Leerzeichen getrennt).</p>
+    <div class="tool">
+      <input class="inp" id="statIn" style="max-width:100%" placeholder="z. B. 2, 3, 1, 4, 2, 2, 5, 3, 2, 6" aria-label="Datenreihe eingeben">
+      <div class="row"><button class="btn pri sm" id="btnStat">Auswerten</button></div>
+      <div id="statOut" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="s1"></div>
+    <div class="exm" data-ex="s2"></div>
+    <div class="exm" data-ex="s3"></div>
+    <div class="exm" data-ex="s4"></div>
+    <button class="btn sm" data-mini="statistik">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+
+  <div class="pager"><a class="btn ghost" href="#/grundlagen">&larr; Grundlagen</a><a class="btn ghost" href="#/boxplots">Weiter: Boxplots &rarr;</a></div>
+</section>
+
+<!-- ==================== C · BOXPLOTS ==================== -->
+<section class="page" id="pg-boxplots" data-title="Boxplots">
+  <div class="ph">
+    <span class="kick">Lernbereich C · klausurrelevant</span>
+    <h1>Boxplots</h1>
+    <p class="lead">Ein Boxplot fasst eine Datenreihe in einem einzigen Bild zusammen: Lage, Streuung und die mittleren 50&nbsp;% auf einen Blick.</p>
+  </div>
+
+  <h2 class="blk"><span class="no">C1</span>Definition und Aufbau</h2>
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Ein <b>Boxplot</b> stellt eine Datenreihe mit <b>fünf Kennwerten</b> dar: Minimum, Q1, Median, Q3, Maximum.</div>
+    <svg class="chart" viewBox="0 0 400 130" role="img" aria-label="Beschrifteter Boxplot: Minimum 2, Q1 gleich 5, Median 8,5, Q3 gleich 14, Maximum 18.">
+      <line x1="30" y1="108" x2="370" y2="108" stroke="#71839C" stroke-width="1"/>
+      <text x="30" y="124" text-anchor="middle">0</text><text x="115" y="124" text-anchor="middle">5</text><text x="200" y="124" text-anchor="middle">10</text><text x="285" y="124" text-anchor="middle">15</text><text x="370" y="124" text-anchor="middle">20</text>
+      <line x1="64" y1="70" x2="115" y2="70" stroke="#60A5FA" stroke-width="2"/>
+      <line x1="268" y1="70" x2="336" y2="70" stroke="#60A5FA" stroke-width="2"/>
+      <line x1="64" y1="58" x2="64" y2="82" stroke="#60A5FA" stroke-width="2"/>
+      <line x1="336" y1="58" x2="336" y2="82" stroke="#60A5FA" stroke-width="2"/>
+      <rect x="115" y="48" width="153" height="44" rx="4" fill="rgba(37,99,235,.35)" stroke="#60A5FA" stroke-width="2"/>
+      <line x1="174.5" y1="48" x2="174.5" y2="92" stroke="#38BDF8" stroke-width="3"/>
+      <text x="64" y="40" text-anchor="middle" fill="#A8B6CA">Min 2</text>
+      <text x="115" y="40" text-anchor="middle" fill="#A8B6CA">Q1 5</text>
+      <text x="174.5" y="26" text-anchor="middle" fill="#38BDF8">Median 8,5</text>
+      <text x="268" y="40" text-anchor="middle" fill="#A8B6CA">Q3 14</text>
+      <text x="336" y="40" text-anchor="middle" fill="#A8B6CA">Max 18</text>
+    </svg>
+    <ul>
+      <li>Die <b>Box</b> reicht von Q1 bis Q3 – in ihr liegen die <b>mittleren 50&nbsp;%</b>.</li>
+      <li>Der Strich in der Box ist der <b>Median</b>.</li>
+      <li>IQR = Q3 &minus; Q1.</li>
+    </ul>
+  </div>
+
+  <h2 class="blk"><span class="no">C2</span>Quartile berechnen</h2>
+  <div class="card">
+    <p><b>Methode dieser App:</b> Daten sortieren &rarr; Median bestimmen &rarr; bei ungerader Anzahl den Median <b>nicht</b> zu den Hälften zählen &rarr; Median der unteren Hälfte = Q1, Median der oberen Hälfte = Q3.</p>
+    <p><b>Beispiel:</b> 2, 3, 5, 7, 8, 9, 12, 14, 15, 18 (n = 10)</p>
+    <div class="steps" data-steps>
+      <div class="st"><span class="steptitle">Schritt 1 · Sortieren</span><br>Bereits erledigt: 2, 3, 5, 7, 8, 9, 12, 14, 15, 18.</div>
+      <div class="st"><span class="steptitle">Schritt 2 · Median</span><br>n = 10 (gerade) &rarr; (8 + 9) &divide; 2 = <b>8,5</b>.</div>
+      <div class="st"><span class="steptitle">Schritt 3 · Hälften</span><br>Untere Hälfte: 2, 3, 5, 7, 8 · Obere Hälfte: 9, 12, 14, 15, 18.</div>
+      <div class="st"><span class="steptitle">Schritt 4 · Q1 und Q3</span><br>Q1 = <b>5</b> · Q3 = <b>14</b>.</div>
+      <div class="st"><span class="steptitle">Schritt 5 · Kennwerte</span><br>Min = 2 · Q1 = 5 · Median = 8,5 · Q3 = 14 · Max = 18 · IQR = <b>9</b>.</div>
+      <button class="btn sm" data-act="step">Nächsten Schritt zeigen</button>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">C3</span>Interaktiver Boxplot-Rechner</h2>
+  <div class="card">
+    <div class="tool">
+      <label for="boxIn" style="font-size:.9rem;color:var(--tx2)">Deine Datenreihe (mindestens 4 Zahlen):</label>
+      <input class="inp" id="boxIn" style="max-width:100%" placeholder="z. B. 12, 7, 9, 3, 14, 8, 5, 11" aria-label="Datenreihe für Boxplot eingeben">
+      <div class="row"><button class="btn pri sm" id="btnBox">Boxplot zeichnen &amp; Rechenweg zeigen</button></div>
+      <div id="boxOut" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="b1"></div>
+    <div class="exm" data-ex="b3"></div>
+    <div class="exm" data-ex="b4"></div>
+    <button class="btn sm" data-mini="boxplots">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+
+  <div class="pager"><a class="btn ghost" href="#/statistik">&larr; Statistik</a><a class="btn ghost" href="#/wahrscheinlichkeit">Weiter: Wahrscheinlichkeit &rarr;</a></div>
+</section>
+
+<!-- ==================== D · WAHRSCHEINLICHKEIT ==================== -->
+<section class="page" id="pg-wahrscheinlichkeit" data-title="Wahrscheinlichkeiten">
+  <div class="ph">
+    <span class="kick">Lernbereich D</span>
+    <h1>Wahrscheinlichkeiten</h1>
+    <p class="lead">Wahrscheinlichkeiten liegen immer zwischen 0 und 1 – als Bruch, Dezimalzahl und Prozent.</p>
+  </div>
+
+  <div class="card">
+    <div class="def"><b class="t">Definition</b>Die <b>Wahrscheinlichkeit P(A)</b> gibt an, wie stark ein Ereignis zu erwarten ist. Es gilt: <b>0 &le; P(A) &le; 1</b>.</div>
+    <div class="frm">P(A) = günstige Ergebnisse &divide; mögliche Ergebnisse<small>nur bei Gleichwahrscheinlichkeit</small></div>
+    <table class="tbl">
+      <tr><th>Bruch</th><th>Dezimal</th><th>Prozent</th></tr>
+      <tr><td>1/2</td><td>0,5</td><td>50 %</td></tr>
+      <tr><td>1/4</td><td>0,25</td><td>25 %</td></tr>
+      <tr><td>3/4</td><td>0,75</td><td>75 %</td></tr>
+    </table>
+  </div>
+
+  <h2 class="blk"><span class="no">D1</span>Gerechnete Beispiele</h2>
+  <div class="card">
+    <div class="steps" data-steps>
+      <div class="st"><span class="steptitle">Beispiel 1 · Würfel: P(größer als 4)</span><br>Günstig: {5, 6} &rarr; 2 von 6. P = 2/6 = <b>1/3 &asymp; 0,333</b>.</div>
+      <div class="st"><span class="steptitle">Beispiel 2 · Glücksrad</span><br>8 gleich große Felder, 3 rot. P(rot) = 3/8 = <b>0,375</b>.</div>
+      <div class="st"><span class="steptitle">Beispiel 3 · Urne</span><br>4 rote, 6 blaue Kugeln. P(rot) = 4/10 = <b>0,4</b>.</div>
+      <button class="btn sm" data-act="step">Nächstes Beispiel zeigen</button>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="w1"></div>
+    <div class="exm" data-ex="w2"></div>
+    <div class="exm" data-ex="w4"></div>
+    <div class="exm" data-ex="w5"></div>
+    <button class="btn sm" data-mini="wahrscheinlichkeit">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/boxplots">&larr; Boxplots</a><a class="btn ghost" href="#/experimente">Weiter: Zufallsexperimente &rarr;</a></div>
+</section>
+
+<!-- ==================== E · ZUFALLSEXPERIMENTE ==================== -->
+<section class="page" id="pg-experimente" data-title="Zufallsexperimente">
+  <div class="ph">
+    <span class="kick">Lernbereich E</span>
+    <h1>Zufallsexperimente im Detail</h1>
+    <p class="lead">Würfel, Münze, Urne und Glücksrad – jedes Experiment hat seine eigene Ergebnismenge.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">Würfel</h3>
+      <p><b>Zweimal würfeln:</b> 6 · 6 = <b>36 Ergebnisse</b>. Augensumme 7: 6 günstige Paare &rarr; P = 1/6.</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">Münze</h3>
+      <p><b>Zweimal:</b> &Omega; = {(K,K), (K,Z), (Z,K), (Z,Z)} – jedes mit P = 1/4.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">Urne: mit vs. ohne Zurücklegen</h3>
+      <p><b>Ohne Zurücklegen</b> ändern sich die Wahrscheinlichkeiten der zweiten Stufe!</p>
+      <div id="urnLab"></div>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">Glücksrad</h3>
+      <p>Bei unterschiedlich großen Feldern bestimmt der <b>Flächenanteil</b> die Wahrscheinlichkeit.</p>
+      <div id="wheelLab"></div>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="e1"></div>
+    <div class="exm" data-ex="e2"></div>
+    <div class="exm" data-ex="e4"></div>
+    <button class="btn sm" data-mini="experimente">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/wahrscheinlichkeit">&larr; Wahrscheinlichkeit</a><a class="btn ghost" href="#/baum">Weiter: Baumdiagramme &rarr;</a></div>
+</section>
+
+<!-- ==================== F · BAUMDIAGRAMME ==================== -->
+<section class="page" id="pg-baum" data-title="Baumdiagramme">
+  <div class="ph">
+    <span class="kick">Lernbereich F</span>
+    <h1>Baumdiagramme</h1>
+    <p class="lead">Mit Pfadregel und Summenregel berechnest du jede Wahrscheinlichkeit.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Beispiel: Zweimal Münze werfen</h3>
+    <svg class="chart" viewBox="0 0 560 240" role="img" aria-label="Baumdiagramm zweimaliger Münzwurf.">
+      <g stroke="#60A5FA" stroke-width="1.6" fill="none">
+        <path d="M60,120 L240,60"/><path d="M60,120 L240,180"/>
+        <path d="M240,60 L430,30"/><path d="M240,60 L430,90"/><path d="M240,180 L430,150"/><path d="M240,180 L430,210"/>
+      </g>
+      <circle cx="60" cy="120" r="6" fill="#38BDF8"/>
+      <circle cx="240" cy="60" r="6" fill="#2563EB"/><circle cx="240" cy="180" r="6" fill="#2563EB"/>
+      <text x="140" y="80" fill="#7DD3FC">K · 1/2</text><text x="140" y="168" fill="#7DD3FC">Z · 1/2</text>
+      <text x="320" y="34" fill="#7DD3FC">K · 1/2</text><text x="320" y="82" fill="#7DD3FC">Z · 1/2</text>
+      <text x="320" y="156" fill="#7DD3FC">K · 1/2</text><text x="320" y="206" fill="#7DD3FC">Z · 1/2</text>
+      <text x="446" y="34">(K,K) · 1/4</text><text x="446" y="94">(K,Z) · 1/4</text>
+      <text x="446" y="154">(Z,K) · 1/4</text><text x="446" y="214">(Z,Z) · 1/4</text>
+    </svg>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">1. Pfadregel</h3>
+      <div class="frm">P(Pfad) = Produkt entlang des Pfades</div>
+      <p>P(zweimal 6) = 1/6 · 1/6 = <b>1/36</b>.</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin-top:0">2. Summenregel</h3>
+      <div class="frm">P(Ereignis) = Summe der passenden Pfade</div>
+      <p>P(genau einmal Kopf) = 1/4 + 1/4 = <b>1/2</b>.</p>
+    </div>
+  </div>
+
+  <h2 class="blk"><span class="no">F1</span>Interaktives Urnen-Baumdiagramm</h2>
+  <div class="card">
+    <div class="tool">
+      <div class="row">
+        <span>Rote Kugeln:</span><input class="inp nin" type="number" id="urnR2" min="1" max="8" value="3" aria-label="Anzahl roter Kugeln">
+        <span>Blaue Kugeln:</span><input class="inp nin" type="number" id="urnB2" min="1" max="8" value="2" aria-label="Anzahl blauer Kugeln">
+        <button class="btn sm" id="btnUrnenArt" aria-pressed="false">Modus: mit Zurücklegen</button>
+      </div>
+      <div id="treeOut"></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap" id="treePaths"></div>
+      <div id="treeCalc" class="frm" style="text-align:left;display:none" aria-live="polite"></div>
+      <div id="treeSum" style="font-size:.92rem;color:var(--tx2)"></div>
+    </div>
+    <div class="warn"><b class="t">Typische Fehler</b>&nbsp;Auf einem Pfad addieren statt multiplizieren. Beim Ziehen ohne Zurücklegen die zweite Stufe unverändert lassen.</div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="t1"></div>
+    <div class="exm" data-ex="t3"></div>
+    <div class="exm" data-ex="t4"></div>
+    <div class="exm" data-ex="t6"></div>
+    <button class="btn sm" data-mini="baum">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/experimente">&larr; Zufallsexperimente</a><a class="btn ghost" href="#/gegen">Weiter: Gegenereignis &rarr;</a></div>
+</section>
+
+<!-- ==================== G · GEGENEREIGNIS ==================== -->
+<section class="page" id="pg-gegen" data-title="Gegenereignis">
+  <div class="ph">
+    <span class="kick">Lernbereich G</span>
+    <h1>Gegenereignis &amp; Gegenwahrscheinlichkeit</h1>
+    <p class="lead">Statt „mindestens ein Treffer" direkt zu zählen, rechnest du über das Gegenteil.</p>
+  </div>
+
+  <div class="card">
+    <div class="frm">P(&#275;) = 1 &minus; P(A)</div>
+    <table class="tbl">
+      <tr><th>Ereignis A</th><th>Gegenereignis &#275;</th></tr>
+      <tr><td style="font-family:var(--fb)">höchstens 3</td><td>mindestens 4</td></tr>
+      <tr><td style="font-family:var(--fb)">mindestens eine 6</td><td>keine einzige 6</td></tr>
+    </table>
+    <div class="steps" data-steps>
+      <div class="st"><span class="steptitle">Beispiel · Mindestens eine 6 bei 2 Würfen</span><br>&#275; = „keine 6".</div>
+      <div class="st"><span class="steptitle">Schritt 2</span><br>P(&#275;) = 5/6 · 5/6 = 25/36.</div>
+      <div class="st"><span class="steptitle">Schritt 3</span><br>P(mindestens eine 6) = 1 &minus; 25/36 = <b>11/36 &asymp; 30,6&nbsp;%</b>.</div>
+      <button class="btn sm" data-act="step">Nächsten Schritt zeigen</button>
+    </div>
+    <div class="merke"><b class="t">Wann verwenden?</b>Immer bei „<b>mindestens ein …</b>": P(mindestens 1) = 1 &minus; P(kein einziges).</div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="k1"></div>
+    <div class="exm" data-ex="k3"></div>
+    <div class="exm" data-ex="k5"></div>
+    <button class="btn sm" data-mini="gegen">Mini-Wiederholung: 3 zufällige Fragen</button>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/baum">&larr; Baumdiagramme</a><a class="btn ghost" href="#/vierfelder">Weiter: Vierfeldertafel &rarr;</a></div>
+</section>
+
+<!-- ==================== H · VIERFELDERTAFEL ==================== -->
+<section class="page" id="pg-vierfelder" data-title="Vierfeldertafel">
+  <div class="ph">
+    <span class="kick">Lernbereich H</span>
+    <h1>Vierfeldertafel</h1>
+    <p class="lead">Zwei Merkmale, vier innere Felder – alles hängt durch Addition und Subtraktion zusammen.</p>
+  </div>
+
+  <div class="card">
+    <p><b>Beispiel:</b> 100 Jugendliche. A = „lernt mit App", B = „besteht den Test".</p>
+    <table class="tbl">
+      <tr><th></th><th>B</th><th>B&#772;</th><th>&Sigma;</th></tr>
+      <tr><th>A</th><td>48</td><td>12</td><td>60</td></tr>
+      <tr><th>&#274;</th><td>22</td><td>18</td><td>40</td></tr>
+      <tr><th>&Sigma;</th><td>70</td><td>30</td><td>100</td></tr>
+    </table>
+    <h3>Interaktive Vierfeldertafel</h3>
+    <div id="vfHost" aria-live="polite"></div>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn pri sm" id="btnVfCheck">Prüfen</button>
+      <button class="btn sm ghost" id="btnVfNew">Neue Tafel</button>
+    </div>
+    <div id="vfMsg" style="margin-top:10px"></div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Mini-Übung</h2>
+  <div class="card">
+    <div class="exm" data-ex="v1"></div>
+    <div class="exm" data-ex="v2"></div>
+    <button class="btn sm" data-mini="vierfelder">Mini-Wiederholung</button>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/gegen">&larr; Gegenereignis</a><a class="btn ghost" href="#/fehler">Weiter: Typische Fehler &rarr;</a></div>
+</section>
+
+<!-- ==================== I · TYPOISCHE FEHLER ==================== -->
+<section class="page" id="pg-fehler" data-title="Typische Fehler">
+  <div class="ph">
+    <span class="kick">Lernbereich I</span>
+    <h1>Typische Fehler vermeiden</h1>
+    <p class="lead">Wer die häufigsten Fehler kennt, macht sie nicht mehr.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0"><h3 style="margin-top:0">1 · Median ohne Sortieren</h3><p style="font-size:.92rem">Median von 4, 1, 3 ist <b>3</b> (erst sortieren: 1, 3, 4).</p></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">2 · Mittelwert vs. Median</h3><p style="font-size:.92rem">Bei 1, 2, 100: Mittelwert 34,3 – Median 2. Median ist robuster gegen Ausreißer.</p></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">3 · Im Baum addiert statt multipliziert</h3><p style="font-size:.92rem">P(K,K) = 1/2 · 1/2 = <b>1/4</b>, nicht 1.</p></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">4 · Mit/ohne Zurücklegen verwechselt</h3><p style="font-size:.92rem">Ohne Zurücklegen: zweiter Zug ist 2/4, nicht 3/5.</p></div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#10004;</span>Fehlerjagd</h2>
+  <div class="card">
+    <div class="exm" data-ex="f1"></div>
+    <div class="exm" data-ex="f3"></div>
+    <div class="exm" data-ex="f4"></div>
+    <button class="btn sm" data-mini="fehler">Mini-Wiederholung</button>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/vierfelder">&larr; Vierfeldertafel</a><a class="btn ghost" href="#/formeln">Weiter: Formelsammlung &rarr;</a></div>
+</section>
+
+<!-- ==================== FORMELSAMMLUNG ==================== -->
+<section class="page" id="pg-formeln" data-title="Formelsammlung">
+  <div class="ph">
+    <span class="kick">Spickzettel</span>
+    <h1>Formelsammlung</h1>
+    <p class="lead">Alles Wichtige auf einen Blick.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Arithmetisches Mittel</h3><div class="frm" style="margin:8px 0">x&#772; = Summe &divide; Anzahl</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Spannweite</h3><div class="frm" style="margin:8px 0">R = Max &minus; Min</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Relative Häufigkeit</h3><div class="frm" style="margin:8px 0">h = absolut &divide; Versuche</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Laplace</h3><div class="frm" style="margin:8px 0">P(A) = günstig &divide; möglich</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Gegenwahrscheinlichkeit</h3><div class="frm" style="margin:8px 0">P(&#275;) = 1 &minus; P(A)</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Pfadregel</h3><div class="frm" style="margin:8px 0">multiplizieren</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">Summenregel</h3><div class="frm" style="margin:8px 0">addieren</div></div>
+    <div class="card" style="margin:0"><h3 style="margin-top:0">IQR</h3><div class="frm" style="margin:8px 0">Q3 &minus; Q1</div></div>
+  </div>
+
+  <h2 class="blk"><span class="no">&#9672;</span>Aktives Erinnern</h2>
+  <div class="card">
+    <p style="font-size:.9rem;color:var(--tx3)">Lies den Begriff, sag dir die Definition – dann decke die Lösung auf.</p>
+    <div class="grid2" id="fcHost"></div>
+  </div>
+  <div class="pager"><a class="btn ghost" href="#/fehler">&larr; Typische Fehler</a><a class="btn ghost" href="#/uebungen">Weiter: Übungsmodus &rarr;</a></div>
+</section>
+
+<!-- ==================== ÜBUNGSMODUS ==================== -->
+<section class="page" id="pg-uebungen" data-title="Übungsmodus">
+  <div class="ph">
+    <span class="kick">Training</span>
+    <h1>Übungsmodus</h1>
+    <p class="lead">Aufgaben aus allen Themenbereichen – mit Tipps und sofortigem Feedback.</p>
+  </div>
+  <div class="card">
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <label style="font-size:.9rem;color:var(--tx2)" for="exTopic">Thema:</label>
+      <select class="inp" id="exTopic" style="max-width:250px;min-height:44px">
+        <option value="alle">Alle Themen</option>
+        <option value="grundlagen">A · Grundlagen</option><option value="statistik">B · Statistik</option>
+        <option value="boxplots">C · Boxplots</option><option value="wahrscheinlichkeit">D · Wahrscheinlichkeit</option>
+        <option value="experimente">E · Zufallsexperimente</option><option value="baum">F · Baumdiagramme</option>
+        <option value="gegen">G · Gegenereignis</option><option value="vierfelder">H · Vierfeldertafel</option>
+        <option value="fehler">I · Fehleranalyse</option>
+      </select>
+      <label style="font-size:.9rem;color:var(--tx2)" for="exDiff">Schwierigkeit:</label>
+      <select class="inp" id="exDiff" style="max-width:170px;min-height:44px">
+        <option value="0">Alle</option><option value="1">Leicht</option><option value="2">Mittel</option><option value="3">Schwer</option>
+      </select>
+      <button class="btn pri" id="btnExStart">Aufgabe starten</button>
+      <span class="chip" id="sessChip" style="display:none"></span>
+    </div>
+    <div id="exHost"><p style="color:var(--tx3);margin-top:14px">Wähle ein Thema und starte – oder nutze die Mini-Übungen auf den Themenseiten.</p></div>
+  </div>
+</section>
+
+<!-- ==================== KLASSENARBEIT ==================== -->
+<section class="page" id="pg-arbeit" data-title="Klassenarbeit">
+  <div class="ph">
+    <span class="kick">Prüfungssimulation</span>
+    <h1>Klassenarbeit</h1>
+    <p class="lead">Eine realistische Arbeit mit zufällig generierten Aufgaben. Optional mit Timer.</p>
+  </div>
+
+  <div class="card" id="examSetup">
+    <h3 style="margin-top:0">Einstellungen</h3>
+    <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <label for="exTime" style="font-size:.9rem;color:var(--tx2)">Timer:</label>
+      <select class="inp" id="exTime" style="max-width:200px;min-height:44px">
+        <option value="0">Ohne Zeitdruck</option><option value="20">20 Minuten</option>
+        <option value="30">30 Minuten</option><option value="45">45 Minuten</option>
+      </select>
+      <button class="btn pri" id="btnExamStart">Klassenarbeit starten</button>
+    </div>
+  </div>
+
+  <div id="examRun" class="hidden">
+    <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:64px;z-index:20">
+      <b>Klassenarbeit</b>
+      <span class="chip" id="exPts">0 P.</span>
+      <span class="timerchip hidden" id="exTimer" aria-live="off">45:00</span>
+      <span class="spacer"></span>
+      <button class="btn ok sm" id="btnExamSubmit">Abgeben &amp; auswerten</button>
+    </div>
+    <div id="examHost"></div>
+  </div>
+
+  <div id="examReport" class="hidden"></div>
+</section>
+
+<!-- ==================== LERNFORTSCHRITT ==================== -->
+<section class="page" id="pg-fortschritt" data-title="Lernfortschritt">
+  <div class="ph">
+    <span class="kick">Auswertung</span>
+    <h1>Dein Lernfortschritt</h1>
+    <p class="lead">Alle Daten bleiben lokal auf deinem Gerät.</p>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Themen-Status</h3><div id="progHost"></div></div>
+  <div class="card"><h3 style="margin-top:0">Fehlertraining</h3>
+    <p style="font-size:.9rem;color:var(--tx3)">Diese Aufgaben hast du zuletzt falsch beantwortet.</p>
+    <div id="wrongHost"></div>
+    <button class="btn sm" id="btnWrongAll" style="margin-top:10px">Alle Fehler der Reihe nach üben</button>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Daten</h3>
+    <button class="btn sm ghost" id="btnReset">Gesamten Fortschritt zurücksetzen</button>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer id="foot">
+  <span>Daten &amp; Zufälle · Mathematik Klasse 10</span>
+  <span>100 % offline · Fortschritt wird lokal gespeichert</span>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ============ Helfer (ZUERST definieren!) ============ */
+const $=(s,c)=>(c||document).querySelector(s);
+const $$=(s,c)=>Array.prototype.slice.call((c||document).querySelectorAll(s));
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=(z,n)=>{if(n<0){z=-z;n=-n}const g=gcd(Math.abs(z),n)||1;z/=g;n/=g;return n===1?String(z):z+'/'+n};
+const fmtN=v=>{const r=Math.round(v*1e6)/1e6;return String(r).replace('.',',')};
+const parseNum=s=>{s=String(s==null?'':s).trim().replace(',','.');if(s==='')return NaN;const v=Number(s);return isFinite(v)?v:NaN};
+const valOf=s=>{s=String(s==null?'':s).trim();if(s.indexOf('/')>=0){const p=s.split('/');const a=parseNum(p[0]),b=parseNum(p[1]);return(!isNaN(a)&&!isNaN(b)&&b!==0)?a/b:NaN}return parseNum(s)};
+const medianSorted=a=>{const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2};
+function quartiles(s){const n=s.length,q2=medianSorted(s),h=Math.floor(n/2);return{q1:medianSorted(s.slice(0,h)),q2:q2,q3:medianSorted(s.slice(n-h))}}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);const t=a[i];a[i]=a[j];a[j]=t}return a};
+function parseList(s){const t=String(s).split(/[;,\s]+/).filter(Boolean);const out=[];for(let i=0;i<t.length;i++){const v=parseNum(t[i]);if(isNaN(v))return{err:'„'+t[i]+'“ ist keine Zahl.'};out.push(v)}return{vals:out}}
+function parseSet(s){const m=String(s).match(/\d+(?:[.,]\d+)?/g);if(!m)return null;const arr=m.map(parseNum).sort((a,b)=>a-b);const u=[];for(let i=0;i<arr.length;i++){if(u[u.length-1]!==arr[i])u.push(arr[i])}return u}
+const setEq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+
+/* ============ Zustand ============ */
+const KEY='duz10v1';
+let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){D=null}
+if(!D||typeof D!=='object')D={};
+if(!D.t)D.t={};if(!D.seen)D.seen={};if(!Array.isArray(D.wrong))D.wrong=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const PRM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============ Themen ============ */
+const TOPICS=['grundlagen','statistik','boxplots','wahrscheinlichkeit','experimente','baum','gegen','vierfelder','fehler'];
+const TNAMES={grundlagen:'A · Grundlagen',statistik:'B · Statistik',boxplots:'C · Boxplots',wahrscheinlichkeit:'D · Wahrscheinlichkeit',experimente:'E · Zufallsexperimente',baum:'F · Baumdiagramme',gegen:'G · Gegenereignis',vierfelder:'H · Vierfeldertafel',fehler:'I · Typische Fehler'};
+
+/* ============ Fortschritt ============ */
+function totals(){let c=0,w=0,n=0;for(const k in D.t){c+=D.t[k][0];w+=D.t[k][1];n+=D.t[k][2]}return{c:c,w:w,n:n}}
+function updChip(){const t=totals();$('#pctChip').textContent=t.n?Math.round(100*t.c/t.n)+' %':'–'}
+function record(id,ok){const ex=EX[id];if(!ex)return;const t=D.t[ex.top]||(D.t[ex.top]=[0,0,0]);t[2]++;if(ok){t[0]++;D.wrong=D.wrong.filter(i=>i!==id)}else{if(D.wrong.indexOf(id)<0){D.wrong.push(id);if(D.wrong.length>40)D.wrong.shift()}}save();updChip()}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ============ Aufgabenpool ============ */
+const EX={
+g1:{top:'grundlagen',d:1,ty:'mc',q:'Was ist die Ergebnismenge &Omega; beim einmaligen Würfeln?',o:['&Omega; = {1, 2, 3, 4, 5, 6}','&Omega; = {1, 2, 3, 4, 5, 6, 7}','&Omega; = {„gerade“, „ungerade“}','&Omega; = {2, 4, 6}'],a:0,sol:'&Omega; = {1, 2, 3, 4, 5, 6}',e:'&Omega; enthält alle möglichen Ergebnisse.',h:['&Omega; enthält alle Ausgänge, die passieren können.']},
+g3:{top:'grundlagen',d:1,ty:'mc',q:'Ereignis A: „Beim Würfeln fällt eine gerade Zahl.“ Welche Menge beschreibt A?',o:['A = {2, 4, 6}','A = {1, 3, 5}','A = {2, 3, 4, 5, 6}','A = {6}'],a:0,sol:'A = {2, 4, 6}',e:'Gerade Zahlen zwischen 1 und 6 sind 2, 4 und 6.',h:['Gerade = durch 2 teilbar.']},
+g9:{top:'grundlagen',d:1,ty:'num',q:'Bei 20 Würfen fällt 4-mal die 6. Wie groß ist die relative Häufigkeit? (Dezimalzahl)',a:0.2,tol:0.001,sol:'0,2 = 20 %',e:'4 &divide; 20 = 0,2.',h:['relative Häufigkeit = absolut &divide; Versuche']},
+g11:{top:'grundlagen',d:2,ty:'set',q:'Würfel: Gib das Ereignis E = „Zahl größer als 3“ als Menge an (z. B. {1,2}).',a:[4,5,6],sol:'E = {4, 5, 6}',e:'Größer als 3 sind 4, 5 und 6.',h:['Die 3 selbst ist NICHT größer als 3.']},
+s1:{top:'statistik',d:1,ty:'num',q:'Berechne das arithmetische Mittel von 3, 5, 7, 9.',a:6,tol:0.001,sol:'6',e:'Summe = 24, Anzahl = 4 &rarr; 24 &divide; 4 = 6.',h:['Erst die Summe, dann teilen.']},
+s2:{top:'statistik',d:1,ty:'num',q:'Bestimme den Median von 4, 1, 9, 3, 7.',a:4,tol:0.001,sol:'4',e:'Sortiert: 1, 3, 4, 7, 9 &rarr; Mitte ist 4.',h:['Vorher sortieren!']},
+s3:{top:'statistik',d:2,ty:'num',q:'Bestimme den Median von 2, 4, 6, 8.',a:5,tol:0.001,sol:'5',e:'(4 + 6) &divide; 2 = 5.'},
+s4:{top:'statistik',d:1,ty:'num',q:'Bestimme die Spannweite von 3, 11, 5, 2, 9.',a:9,tol:0.001,sol:'9',e:'11 &minus; 2 = 9.'},
+b1:{top:'boxplots',d:2,ty:'num',q:'Daten: 2, 4, 6, 8, 10. Berechne Q1.',a:3,tol:0.001,sol:'Q1 = 3',e:'Median = 6. Untere Hälfte: 2, 4 &rarr; Q1 = 3.',h:['Der Median gehört nicht zur unteren Hälfte.']},
+b3:{top:'boxplots',d:1,ty:'mc',q:'Die Box eines Boxplots reicht von Q1 bis Q3. Welche Daten liegen in ihr?',o:['Die mittleren 50 % der Daten','Alle Daten','Die unteren 25 %','Nur Median und Modalwert'],a:0,sol:'die mittleren 50 %',e:'Q1 trennt die unteren 25 %, Q3 die oberen 25 %.'},
+b4:{top:'boxplots',d:2,ty:'num',q:'Kennwerte: Min = 1, Q1 = 3, Median = 5, Q3 = 8, Max = 12. Berechne den IQR.',a:5,tol:0.001,sol:'IQR = 5',e:'IQR = Q3 &minus; Q1 = 8 &minus; 3 = 5.'},
+w1:{top:'wahrscheinlichkeit',d:1,ty:'fr',q:'Ein fairer Würfel: Wie groß ist P(genau eine 5)? Gib einen Bruch an.',a:1/6,tol:0.002,sol:'1/6',e:'1 günstiges von 6 Ergebnissen.',h:['Alle sechs Augenzahlen sind gleich wahrscheinlich.']},
+w2:{top:'wahrscheinlichkeit',d:1,ty:'num',q:'Ein Glücksrad hat 8 gleich große Felder, 3 sind rot. Wie groß ist P(rot)? (Dezimalzahl)',a:0.375,tol:0.001,sol:'0,375',e:'3 &divide; 8 = 0,375.'},
+w4:{top:'wahrscheinlichkeit',d:1,ty:'num',q:'In einer Urne liegen 4 rote und 6 blaue Kugeln. Wie groß ist P(rot)? (Dezimalzahl)',a:0.4,tol:0.001,sol:'0,4',e:'4 von 10 = 0,4.'},
+w5:{top:'wahrscheinlichkeit',d:2,ty:'mc',q:'Welche „Wahrscheinlichkeit“ kann es NICHT geben?',o:['1,2','0','0,5','1'],a:0,sol:'1,2',e:'Wahrscheinlichkeiten liegen zwischen 0 und 1.'},
+e1:{top:'experimente',d:1,ty:'mc',q:'Eine Münze wird zweimal geworfen. Wie viele Ergebnisse hat &Omega;?',o:['4','2','3','8'],a:0,sol:'4',e:'2 · 2 = 4.'},
+e2:{top:'experimente',d:2,ty:'fr',q:'Zwei faire Würfel: Wie groß ist P(Augensumme 7)? (Bruch)',a:1/6,tol:0.002,sol:'1/6',e:'6 günstige von 36 = 1/6.',h:['Insgesamt 36 Ergebnisse.']},
+e4:{top:'experimente',d:2,ty:'num',q:'Urne: 3 rote, 2 blaue. Eine rote wird gezogen und NICHT zurückgelegt. Wie groß ist nun P(blau)? (Dezimalzahl)',a:0.5,tol:0.001,sol:'0,5',e:'2 blaue von 4 = 0,5.',h:['Der Nenner schrumpft auf 4.']},
+t1:{top:'baum',d:1,ty:'mc',q:'Die Pfadregel besagt: Entlang eines Pfades werden die Wahrscheinlichkeiten …',o:['multipliziert','addiert','subtrahiert','durch 2 geteilt'],a:0,sol:'multipliziert',e:'Das ist die 1. Pfadregel.'},
+t3:{top:'baum',d:2,ty:'fr',q:'Urne: 3 rote, 2 blaue. Zweimal MIT Zurücklegen. Wie groß ist P(rot, rot)? (Bruch)',a:9/25,tol:0.002,sol:'9/25',e:'3/5 · 3/5 = 9/25.'},
+t4:{top:'baum',d:2,ty:'fr',q:'Dieselbe Urne, OHNE Zurücklegen. Wie groß ist P(rot, rot)? (Bruch)',a:3/10,tol:0.002,sol:'3/10',e:'3/5 · 2/4 = 6/20 = 3/10.',h:['Nach der ersten roten Kugel: 2 rote von 4.']},
+t6:{top:'baum',d:3,ty:'num',q:'Urne: 3 rote, 2 blaue, zweimal OHNE Zurücklegen. Wie groß ist P(genau eine rote Kugel)? (Dezimalzahl)',a:0.6,tol:0.002,sol:'0,6',e:'P(r,b) + P(b,r) = 6/20 + 6/20 = 0,6.'},
+k1:{top:'gegen',d:1,ty:'num',q:'P(A) = 0,3. Wie groß ist P(&#275;)? (Dezimalzahl)',a:0.7,tol:0.001,sol:'0,7',e:'1 &minus; 0,3 = 0,7.'},
+k3:{top:'gegen',d:2,ty:'mc',q:'Das Gegenereignis von „höchstens 3“ ist:',o:['„mindestens 4“','„mindestens 3“','„weniger als 3“','„genau 4“'],a:0,sol:'mindestens 4',e:'Die 3 gehört noch zum Ereignis.',h:['„höchstens 3“ = {0,1,2,3}.']},
+k5:{top:'gegen',d:3,ty:'fr',q:'Zweimal fairer Würfel: Wie groß ist P(mindestens eine 6)? (Bruch)',a:11/36,tol:0.002,sol:'11/36',e:'1 &minus; 25/36 = 11/36.'},
+v1:{top:'vierfelder',d:1,ty:'mc',q:'Wo stehen in einer Vierfeldertafel die Randhäufigkeiten?',o:['In der letzten Zeile und letzten Spalte','In den vier inneren Feldern','Oben links','Nur unten rechts'],a:0,sol:'letzte Zeile + letzte Spalte',e:'Die Randsummen fassen Zeilen/Spalten zusammen.'},
+v2:{top:'vierfelder',d:2,ty:'num',q:'Gesamtzahl 50. A&cap;B = 12, A&cap;B&#772; = 8, &#274;&cap;B = 18. Wie groß ist &#274;&cap;B&#772;?',a:12,tol:0.001,sol:'12',e:'50 &minus; (12+8+18) = 12.',h:['Die vier inneren Felder ergeben zusammen die Gesamtzahl.']},
+f1:{top:'fehler',d:2,ty:'mc',q:'„Der Median von 4, 1, 3 ist 4.“ Was ist richtig?',o:['Falsch: erst sortieren &rarr; Median ist 3','Stimmt, 4 steht in der Mitte','Der Median wäre 2,67','Die Reihenfolge ist egal'],a:0,sol:'erst sortieren &rarr; Median 3',e:'Sortiert: 1, 3, 4 &rarr; Mitte ist 3.'},
+f3:{top:'fehler',d:2,ty:'mc',q:'Ein Rechenweg: P(Kopf, Kopf) = 1/2 + 1/2 = 1. Wo liegt der Fehler?',o:['Entlang eines Pfades muss multipliziert werden: 1/2 · 1/2 = 1/4','Das Ergebnis wäre 1/2','Die Reihenfolge wurde vergessen','Es gibt keinen Fehler'],a:0,sol:'multiplizieren, nicht addieren',e:'Pfadregel = Multiplikation.'},
+f4:{top:'fehler',d:3,ty:'mc',q:'Datenreihe 2, 3, 3, 4, 100. Welches Lagemaß ist hier sinnvoller als der Mittelwert?',o:['Der Median, weil er unempfindlich gegen den Ausreißer ist','Der Mittelwert','Die Spannweite','Der Modus der Zahl 100'],a:0,sol:'Median',e:'Mittelwert = 22,4 – verzerrt. Median = 3 trifft es besser.'}
+};
+
+/* ============ Übungs-Engine ============ */
+function renderEx(host,ex,id,opts){
+  opts=opts||{};const exam=!!opts.exam;
+  host.innerHTML='';host.className='exw';
+  const diff=['','Leicht','Mittel','Schwer'][ex.d];
+  let h='<div class="exq">'+ex.q+(opts.pts?'<span class="pts">'+opts.pts+' P.</span>':'')+'</div>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:10px"><span class="badge l'+ex.d+'">'+diff+'</span>'+(exam?'':'<span class="badge">'+TNAMES[ex.top]+'</span>')+'</div>';
+  h+='<div class="exbody"></div>';
+  if(!exam){h+='<div class="hintbox"></div><div class="fb" aria-live="polite"></div>';
+    h+='<div class="exctl"><button class="btn pri sm ex-check">Prüfen</button><button class="btn sm ghost ex-hint"'+(ex.h&&ex.h.length?'':' disabled')+'>&#128161; Tipp</button><button class="btn sm ghost ex-next hidden">Weiter &rarr;</button></div>';}
+  host.insertAdjacentHTML('beforeend',h);
+  const body=$('.exbody',host);
+  const st={sel:-1,inputs:[],L:null,R:null,assign:null};
+  if(ex.ty==='mc'){
+    body.innerHTML='<div class="opts" role="radiogroup">'+ex.o.map((o,i)=>'<button class="opt" role="radio" aria-checked="false" data-i="'+i+'"><span class="mk"></span><span>'+o+'</span></button>').join('')+'</div>';
+    $$('.opt',body).forEach(b=>b.addEventListener('click',()=>{if(host.dataset.done)return;st.sel=+b.dataset.i;$$('.opt',body).forEach(x=>{x.classList.toggle('sel',+x.dataset.i===st.sel);x.setAttribute('aria-checked',+x.dataset.i===st.sel?'true':'false')})}));
+  }else if(ex.ty==='num'||ex.ty==='fr'){
+    body.innerHTML='<div class="fld"><label>Deine Antwort'+(ex.ty==='fr'?' (als Bruch, z. B. 3/8)':'')+'</label><input class="inp" inputmode="text" autocomplete="off"></div>';
+    st.inputs.push($('.inp',body));
+  }else if(ex.ty==='set'){
+    body.innerHTML='<div class="fld"><label>Deine Menge (z. B. {2,4,6})</label><input class="inp" autocomplete="off"></div>';
+    st.inputs.push($('.inp',body));
+  }
+  function grade(){
+    if(ex.ty==='mc')return st.sel===ex.a;
+    if(ex.ty==='num'||ex.ty==='fr'){const v=valOf(st.inputs[0].value);return !isNaN(v)&&Math.abs(v-ex.a)<=(ex.tol!=null?ex.tol:0.001)}
+    if(ex.ty==='set'){const g=parseSet(st.inputs[0].value);return g&&setEq(g,ex.a)}
+    return false;
+  }
+  function visual(ok){
+    if(ex.ty==='mc'){$$('.opt',body).forEach(x=>{const i=+x.dataset.i;if(i===ex.a)x.classList.add('right');else if(i===st.sel&&!ok)x.classList.add('wrong')});}
+    else{st.inputs[0].classList.add(ok?'ok':'bad');st.inputs[0].readOnly=true;}
+  }
+  if(!exam){
+    const fb=$('.fb',host),hb=$('.hintbox',host);let hi=0;
+    $('.ex-hint',host).addEventListener('click',()=>{if(ex.h&&hi<ex.h.length){hb.insertAdjacentHTML('beforeend','<div class="hint">&#128161; Tipp '+(hi+1)+': '+ex.h[hi]+'</div>');hi++;if(hi>=ex.h.length)$('.ex-hint',host).disabled=true}});
+    $('.ex-check',host).addEventListener('click',()=>{
+      if(host.dataset.done)return;
+      const ok=grade();host.dataset.done='1';visual(ok);
+      fb.className='fb show '+(ok?'good':'bads');
+      fb.innerHTML=(ok?'<b class="ic">&#10003; Richtig!</b> ':'<b class="ic">&#10007; Leider falsch.</b> Richtige Antwort: <b class="mono">'+ex.sol+'</b>. ')+'<span style="color:var(--tx2)">'+ex.e+'</span>';
+      $('.ex-check',host).disabled=true;$('.ex-next',host).classList.remove('hidden');
+      if(id)record(id,ok);
+      if(opts.onDone)opts.onDone(ok);
+    });
+    $('.ex-next',host).addEventListener('click',()=>{if(opts.onNext)opts.onNext()});
+    st.inputs.forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')$('.ex-check',host).click()}));
+  }
+  host._grade=grade;host._st=st;
+}
+
+/* ============ Sessions ============ */
+let SES=null;
+function startSession(ids,title){SES={ids:ids.filter(i=>EX[i]),i:0,title:title};location.hash='#/uebungen';updateSessChip();playNext()}
+function updateSessChip(){const c=$('#sessChip');if(SES){c.style.display='inline-flex';c.textContent=SES.title+': Frage '+(SES.i+1)+' / '+SES.ids.length}else c.style.display='none'}
+let LASTEX=null;
+function playNext(){
+  const host=$('#exHost');
+  if(SES){
+    if(SES.i>=SES.ids.length){toast('Runde geschafft: '+SES.title+' abgeschlossen.');SES=null;updateSessChip();startRandom();return}
+    updateSessChip();const id=SES.ids[SES.i];
+    renderEx(host,EX[id],id,{onNext:()=>{SES.i++;playNext()}});return}
+  const top=$('#exTopic').value,diff=+$('#exDiff').value;
+  const pool=Object.keys(EX).filter(k=>(top==='alle'||EX[k].top===top)&&(diff===0||EX[k].d===diff)&&k!==LASTEX);
+  if(!pool.length){host.innerHTML='<p style="color:var(--tx3)">Keine Aufgaben für diese Auswahl.</p>';return}
+  const id=pool[ri(0,pool.length-1)];LASTEX=id;
+  renderEx(host,EX[id],id,{onNext:()=>playNext()});
+}
+function startRandom(){playNext()}
+
+/* ============ Baumdiagramm ============ */
+let URN={r:3,b:2,z:true};
+function drawTree(){
+  const r=URN.r,b=URN.b,z=URN.z,n=r+b;
+  const f1r=fr(r,n),f1b=fr(b,n);
+  const s2=z?{rr:[r,n],rb:[b,n],br:[r,n],bb:[b,n]}:{rr:[r-1,n-1],rb:[b,n-1],br:[r,n-1],bb:[b-1,n-1]};
+  const A=[250,60],B=[250,200];
+  const L={rr:[450,30],rb:[450,90],br:[450,170],bb:[450,230]};
+  let s='<svg class="chart" viewBox="0 0 640 260" role="img" aria-label="Interaktives Baumdiagramm">';
+  s+='<g stroke="#60A5FA" stroke-width="1.6">';
+  s+='<line x1="70" y1="130" x2="250" y2="60"/><line x1="70" y1="130" x2="250" y2="200"/>';
+  for(const k in L){const st2=k[0]==='r'?A:B;s+='<line x1="'+st2[0]+'" y1="'+st2[1]+'" x2="'+L[k][0]+'" y2="'+L[k][1]+'"/>';}
+  s+='</g>';
+  s+='<circle cx="70" cy="130" r="6" fill="#38BDF8"/><circle cx="250" cy="60" r="6" fill="#2563EB"/><circle cx="250" cy="200" r="6" fill="#2563EB"/>';
+  const lbl=(x,y,t,c)=>'<text x="'+x+'" y="'+y+'" fill="'+(c||'#7DD3FC')+'" style="font:12px var(--fm)">'+t+'</text>';
+  s+=lbl(118,84,'rot · '+f1r);s+=lbl(118,186,'blau · '+f1b);
+  s+=lbl(315,34,'rot · '+fr(s2.rr[0],s2.rr[1]));s+=lbl(315,96,'blau · '+fr(s2.rb[0],s2.rb[1]));
+  s+=lbl(315,172,'rot · '+fr(s2.br[0],s2.br[1]));s+=lbl(315,234,'blau · '+fr(s2.bb[0],s2.bb[1]));
+  const pv=k=>{const p1=k[0]==='r'?[r,n]:[b,n];const p2=s2[k];return fr(p1[0]*p2[0],p1[1]*p2[1])};
+  const names={rr:'rot rot',rb:'rot blau',br:'blau rot',bb:'blau blau'};
+  for(const k in L){s+=lbl(L[k][0]+14,L[k][1]+4,names[k]+' · '+pv(k),'#F1F5F9')}
+  s+='</svg>';
+  $('#treeOut').innerHTML=s;
+  $('#treePaths').innerHTML=Object.keys(names).map(k=>'<button class="btn sm ghost" data-path="'+k+'">Pfad '+names[k]+'</button>').join('');
+  const calc=$('#treeCalc');calc.style.display='none';
+  $('#treePaths').onclick=e=>{const btn=e.target.closest('[data-path]');if(!btn)return;const k=btn.dataset.path;
+    const p1=k[0]==='r'?[r,n]:[b,n];const p2=s2[k];const z2=p1[0]*p2[0],n2=p1[1]*p2[1];
+    calc.style.display='block';
+    calc.innerHTML='P('+k+') = '+fr(p1[0],p1[1])+' · '+fr(p2[0],p2[1])+' = '+fr(z2,n2)+' &asymp; '+fmtN(z2/n2);
+    $$('#treePaths .btn').forEach(x=>x.classList.toggle('on',x===btn));};
+  const prb1=(r*b),prb2=(b*r);const denom=(z)?(n*n):(n*(n-1));
+  $('#treeSum').innerHTML='<b>Summenregel:</b> P(genau eine rote) = P(r,b) + P(b,r) = <b>'+fr(prb1+prb2,denom)+'</b>';
+}
+
+/* ============ Glücksrad ============ */
+function makeWheel(container,small){
+  const SEC=[{c:'#EF4444',n:'rot',start:0,w:180},{c:'#2563EB',n:'blau',start:180,w:90},{c:'#22C55E',n:'grün',start:270,w:45},{c:'#F59E0B',n:'gelb',start:315,w:45}];
+  const pt=a=>{const r=a*Math.PI/180;return[100+80*Math.sin(r),100-80*Math.cos(r)]};
+  let d='';SEC.forEach((s,i)=>{const p1=pt(s.start),p2=pt(s.start+s.w);
+    d+='<path d="M100,100 L'+p1[0].toFixed(1)+','+p1[1].toFixed(1)+' A80,80 0 '+(s.w>180?1:0)+' 1 '+p2[0].toFixed(1)+','+p2[1].toFixed(1)+' Z" fill="'+s.c+'" opacity=".88" stroke="#0B1426" stroke-width="2"/>';});
+  const gid='wheelG'+(small?'S':'L')+ri(1000,9999);
+  container.innerHTML='<div class="wheelwrap">'+
+   '<svg width="'+(small?150:190)+'" height="'+(small?150:190)+'" viewBox="0 0 200 200" role="img" aria-label="Glücksrad">'+
+   '<g id="'+gid+'" class="wheelG">'+d+'</g><circle cx="100" cy="100" r="10" fill="#0B1426" stroke="#60A5FA" stroke-width="2"/><path d="M100,6 L108,20 L92,20 Z" fill="#38BDF8"/></svg>'+
+   '<div class="wtab"><table class="tbl"><tr><th>Farbe</th><th>P</th><th>absolut</th><th>relativ</th></tr>'+
+   SEC.map((s,i)=>'<tr><td style="color:'+s.c+';font-family:var(--fb)">&#9632; '+s.n+'</td><td>'+fr(s.w,360)+'</td><td class="wc'+i+'">0</td><td class="wr'+i+'">–</td></tr>').join('')+
+   '</table><div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn pri sm wspin">Drehen!</button><button class="btn sm ghost wreset">Zurücksetzen</button><span class="chip wlast">–</span></div></div></div>';
+  const g=document.getElementById(gid);
+  let rot=0,counts=[0,0,0,0],n=0;
+  $('.wspin',container).addEventListener('click',()=>{
+    const r=Math.random();let acc=0,i=0;for(;i<SEC.length;i++){acc+=SEC[i].w/360;if(r<acc)break}
+    counts[i]++;n++;
+    const target=360-(SEC[i].start+Math.random()*SEC[i].w);
+    rot=rot+3*360+((target-rot%360+360)%360);
+    if(PRM||document.body.classList.contains('perf')){g.style.transition='none';g.style.transform='rotate('+(rot%360)+'deg)'}
+    else{g.style.transform='rotate('+rot+'deg)'}
+    SEC.forEach((s,k)=>{$('.wc'+k,container).textContent=counts[k];$('.wr'+k,container).textContent=fmtN(counts[k]/n)});
+    $('.wlast',container).textContent='Ergebnis: '+SEC[i].n+' ('+n+' Drehungen)';
+  });
+  $('.wreset',container).addEventListener('click',()=>{counts=[0,0,0,0];n=0;SEC.forEach((s,k)=>{$('.wc'+k,container).textContent='0';$('.wr'+k,container).textContent='–'});$('.wlast',container).textContent='–'});
+}
+
+/* ============ GGN-Simulator ============ */
+const GGN={n:0,k:0,pts:[]};
+function ggnDraw(){
+  const c=$('#ggnChart'),W=520,H=210,pl=40,pr=14,pt=14,pb=26;
+  const N=Math.max(GGN.n,10);
+  const X=v=>pl+v/N*(W-pl-pr),Y=v=>pt+(1-v)*(H-pt-pb);
+  let s='<line x1="'+pl+'" y1="'+Y(0.5)+'" x2="'+(W-pr)+'" y2="'+Y(0.5)+'" stroke="#F59E0B" stroke-dasharray="5 4" stroke-width="1.4"/>';
+  s+='<text x="'+(W-pr-4)+'" y="'+(Y(0.5)-5)+'" text-anchor="end" fill="#F59E0B">P = 0,5</text>';
+  s+='<line x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(H-pb)+'" stroke="#71839C"/><line x1="'+pl+'" y1="'+(H-pb)+'" x2="'+(W-pr)+'" y2="'+(H-pb)+'" stroke="#71839C"/>';
+  s+='<text x="'+pl+'" y="'+(H-8)+'">0</text><text x="'+(W-pr)+'" y="'+(H-8)+'" text-anchor="end">n = '+GGN.n+'</text>';
+  s+='<text x="10" y="'+Y(1)+'" fill="#71839C">1</text><text x="10" y="'+Y(0)+'" fill="#71839C">0</text>';
+  if(GGN.pts.length){s+='<polyline fill="none" stroke="#38BDF8" stroke-width="2" points="'+GGN.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'"/>';}
+  c.innerHTML=s;
+  $('#ggnInfo').textContent='n = '+GGN.n+' · h(Kopf) = '+(GGN.n?fmtN(GGN.k/GGN.n):'–');
+}
+function ggnAdd(m){
+  if(m===0){GGN.n=0;GGN.k=0;GGN.pts=[];ggnDraw();return}
+  for(let i=0;i<m;i++){GGN.n++;if(Math.random()<0.5)GGN.k++;
+    if(GGN.n<=120||GGN.n%4===0)GGN.pts.push([GGN.n,GGN.k/GGN.n])}
+  if(GGN.pts.length>420)GGN.pts=GGN.pts.filter((_,i)=>i%2===0);
+  ggnDraw();
+}
+
+/* ============ Statistik-Rechner ============ */
+function statCalc(){
+  const out=$('#statOut'),p=parseList($('#statIn').value);
+  if(p.err||!p.vals||p.vals.length<2){out.innerHTML='<div class="warn" style="margin-top:10px">Bitte gib mindestens zwei gültige Zahlen ein. '+(p.err||'')+'</div>';return}
+  let v=p.vals;if(v.length>200)v=v.slice(0,200);
+  const s=v.slice().sort((a,b)=>a-b);
+  const m=mean(v),med=medianSorted(s);
+  const freq={};v.forEach(x=>freq[x]=(freq[x]||0)+1);
+  let mode=Object.keys(freq).map(Number),mx=Math.max.apply(null,mode.map(k=>freq[k]));mode=mode.filter(k=>freq[k]===mx);
+  const R=s[s.length-1]-s[0];
+  let h='<div class="steps" style="margin-top:12px"><div class="st on"><span class="steptitle">Sortierte Reihe</span><br><span class="mono">'+s.map(fmtN).join(' · ')+'</span></div>';
+  h+='<div class="st on"><span class="steptitle">Kennwerte</span><br>Mittelwert = <b>'+fmtN(Math.round(m*100)/100)+'</b><br>Median = <b>'+fmtN(med)+'</b><br>Modalwert: <b>'+mode.map(fmtN).join(', ')+'</b><br>Spannweite = <b>'+fmtN(R)+'</b></div></div>';
+  out.innerHTML=h;
+}
+
+/* ============ Boxplot-Rechner ============ */
+function boxCalc(){
+  const out=$('#boxOut'),p=parseList($('#boxIn').value);
+  if(p.err||!p.vals||p.vals.length<4){out.innerHTML='<div class="warn" style="margin-top:10px">Bitte gib mindestens 4 Zahlen ein. '+(p.err||'')+'</div>';return}
+  let v=p.vals;if(v.length>60)v=v.slice(0,60);
+  const s=v.slice().sort((a,b)=>a-b),n=s.length;
+  const q=quartiles(s),min=s[0],max=s[n-1];
+  let h='<div class="steps" style="margin-top:12px">';
+  h+='<div class="st on"><span class="steptitle">Sortiert</span><br><span class="mono">'+s.map(fmtN).join(' · ')+'</span></div>';
+  h+='<div class="st on"><span class="steptitle">Median</span><br><b>'+fmtN(q.q2)+'</b></div>';
+  h+='<div class="st on"><span class="steptitle">Quartile</span><br>Q1 = <b>'+fmtN(q.q1)+'</b> · Q3 = <b>'+fmtN(q.q3)+'</b></div>';
+  h+='<div class="st on"><span class="steptitle">Kennwerte</span><br>Min = <b>'+fmtN(min)+'</b> · Q1 = <b>'+fmtN(q.q1)+'</b> · Median = <b>'+fmtN(q.q2)+'</b> · Q3 = <b>'+fmtN(q.q3)+'</b> · Max = <b>'+fmtN(max)+'</b> · IQR = <b>'+fmtN(q.q3-q.q1)+'</b></div></div>';
+  const W=600,pad=50,span=(max-min)||1,X=x=>pad+(x-min)/span*(W-2*pad);
+  h+='<svg class="chart" viewBox="0 0 '+W+' 150" role="img" aria-label="Boxplot deiner Daten">';
+  h+='<line x1="'+X(min)+'" y1="75" x2="'+X(q.q1)+'" y2="75" stroke="#60A5FA" stroke-width="2"/><line x1="'+X(q.q3)+'" y1="75" x2="'+X(max)+'" y2="75" stroke="#60A5FA" stroke-width="2"/>';
+  h+='<line x1="'+X(min)+'" y1="63" x2="'+X(min)+'" y2="87" stroke="#60A5FA" stroke-width="2"/><line x1="'+X(max)+'" y1="63" x2="'+X(max)+'" y2="87" stroke="#60A5FA" stroke-width="2"/>';
+  h+='<rect x="'+X(q.q1)+'" y="53" width="'+Math.max(2,X(q.q3)-X(q.q1))+'" height="44" rx="4" fill="rgba(37,99,235,.35)" stroke="#60A5FA" stroke-width="2"/>';
+  h+='<line x1="'+X(q.q2)+'" y1="53" x2="'+X(q.q2)+'" y2="97" stroke="#38BDF8" stroke-width="3"/>';
+  [[min,'Min'],[q.q1,'Q1'],[q.q2,'Median'],[q.q3,'Q3'],[max,'Max']].forEach((t,i)=>{
+    h+='<text x="'+X(t[0])+'" y="'+(i%2?38:24)+'" text-anchor="middle" fill="'+(i===2?'#38BDF8':'#A8B6CA')+'">'+t[1]+' '+fmtN(Math.round(t[0]*100)/100)+'</text>'});
+  h+='</svg>';
+  out.innerHTML=h;
+}
+
+/* ============ Vierfeldertafel ============ */
+let VF=null;
+function vfNew(){
+  const a=ri(6,24),b=ri(6,24),c=ri(6,24),d=ri(6,24);
+  VF={a:a,b:b,c:c,d:d};
+  const n=a+b+c+d;
+  let h='<table class="tbl"><tr><th></th><th>B</th><th>B&#772;</th><th>&Sigma;</th></tr>';
+  h+='<tr><th>A</th><td>'+a+'</td><td>'+b+'</td><td>'+(a+b)+'</td></tr>';
+  h+='<tr><th>&#274;</th><td>'+c+'</td><td><input class="inp vfi" data-k="d" style="width:84px;min-height:40px" aria-label="Feld berechnen"></td><td>'+(c+d)+'</td></tr>';
+  h+='<tr><th>&Sigma;</th><td>'+(a+c)+'</td><td>'+(b+d)+'</td><td><b>'+n+'</b></td></tr></table>';
+  $('#vfHost').innerHTML=h;$('#vfMsg').innerHTML='';
+}
+function vfCheck(){
+  if(!VF)return;const inp=$('.vfi',$('#vfHost'));if(!inp)return;
+  const v=parseNum(inp.value);const ok=v===VF.d;
+  inp.classList.add(ok?'ok':'bad');
+  $('#vfMsg').innerHTML=ok?'<div class="fb show good"><b class="ic">&#10003; Richtig!</b> '+VF.d+' stimmt.</div>'
+   :'<div class="fb show bads"><b class="ic">&#10007; Noch nicht.</b> Tipp: Gesamtsumme &minus; (a + b + c). Gesucht ist <span class="mono">'+VF.d+'</span>.</div>';
+}
+
+/* ============ Lernkarten ============ */
+const FC=[['Ergebnismenge &Omega;','Die Menge aller möglichen Ergebnisse.'],['Ereignis','Eine Teilmenge der Ergebnismenge.'],['Laplace-Experiment','Alle Ergebnisse gleich wahrscheinlich.'],['Median','Der mittlere Wert der sortierten Datenreihe.'],['Spannweite','Maximum minus Minimum.'],['Pfadregel','Wahrscheinlichkeiten entlang eines Pfades multiplizieren.'],['Summenregel','Passende Pfade addieren.'],['Gegenereignis','P(&#275;) = 1 &minus; P(A).'],['Relative Häufigkeit','Absolute Häufigkeit geteilt durch Versuche.'],['IQR','Q3 &minus; Q1.'],['Interquartilsabstand','Länge der Box im Boxplot.']];
+function fcBuild(){
+  $('#fcHost').innerHTML=FC.map(f=>'<div class="fcc"><h4>'+f[0]+'</h4><button class="btn sm ghost fc-b" aria-expanded="false">Definition zeigen</button><div class="fcb hidden">'+f[1]+'</div></div>').join('');
+  $('#fcHost').addEventListener('click',e=>{const b=e.target.closest('.fc-b');if(!b)return;const p=b.nextElementSibling;const on=p.classList.toggle('hidden');b.textContent=on?'Definition zeigen':'Definition verbergen';b.setAttribute('aria-expanded',String(!on))});
+}
+
+/* ============ Klassenarbeit ============ */
+let EXAM=null;
+function barSVG(counts){
+  const W=Math.max(300,40+counts.length*52),mx=Math.max.apply(null,counts);
+  let s='<svg class="chart" viewBox="0 0 '+W+' 170" role="img" aria-label="Säulendiagramm"><line x1="24" y1="134" x2="'+(W-8)+'" y2="134" stroke="#71839C"/>';
+  counts.forEach((c,i)=>{const x=34+i*52,hh=c/mx*100;
+    s+='<rect class="hl2" x="'+x+'" y="'+(134-hh)+'" width="34" height="'+hh+'" rx="3"/><text x="'+(x+17)+'" y="'+(128-hh)+'" text-anchor="middle">'+c+'</text><text x="'+(x+17)+'" y="152" text-anchor="middle">'+(i+1)+'</text>'});
+  return s+'</svg>';
+}
+function examBoxSVG(v){
+  const W=560,pad=46,span=(v.max-v.min)||1,X=x=>pad+(x-v.min)/span*(W-2*pad);
+  let s='<svg class="chart" viewBox="0 0 '+W+' 140" role="img" aria-label="Boxplot">';
+  s+='<line x1="'+X(v.min)+'" y1="70" x2="'+X(v.q1)+'" y2="70" stroke="#60A5FA" stroke-width="2"/><line x1="'+X(v.q3)+'" y1="70" x2="'+X(v.max)+'" y2="70" stroke="#60A5FA" stroke-width="2"/>';
+  s+='<line x1="'+X(v.min)+'" y1="58" x2="'+X(v.min)+'" y2="82" stroke="#60A5FA" stroke-width="2"/><line x1="'+X(v.max)+'" y1="58" x2="'+X(v.max)+'" y2="82" stroke="#60A5FA" stroke-width="2"/>';
+  s+='<rect x="'+X(v.q1)+'" y="48" width="'+Math.max(2,X(v.q3)-X(v.q1))+'" height="44" rx="4" fill="rgba(37,99,235,.35)" stroke="#60A5FA" stroke-width="2"/>';
+  s+='<line x1="'+X(v.q2)+'" y1="48" x2="'+X(v.q2)+'" y2="92" stroke="#38BDF8" stroke-width="3"/>';
+  s+='<line x1="'+(pad-14)+'" y1="110" x2="'+(W-pad+14)+'" y2="110" stroke="#71839C"/></svg>';
+  return s;
+}
+function buildExam(){
+  const T=[];
+  const data=Array.from({length:9},()=>ri(1,15)),s=data.slice().sort((a,b)=>a-b);
+  T.push({top:'statistik',titel:'Datenreihe auswerten',q:'Gegeben ist die Datenreihe: <span class="mono pill">'+data.join(' · ')+'</span>',
+    fields:[{lab:'Arithmetisches Mittel (2 Stellen)',ty:'num',a:Math.round(mean(data)*100)/100,tol:0.011},
+            {lab:'Median',ty:'num',a:medianSorted(s)},
+            {lab:'Spannweite',ty:'num',a:s[8]-s[0]}],
+    muster:'Sortiert: '+s.join(' · ')+'. x&#772; = '+fmtN(Math.round(mean(data)*100)/100)+'. Median = '+s[4]+'. Spannweite = '+(s[8]-s[0])+'.'});
+  const counts=Array.from({length:5},()=>ri(2,8)),tot=counts.reduce((a,b)=>a+b,0),kN=ri(1,5),kR=ri(1,5);
+  T.push({top:'statistik',titel:'Diagramm lesen',q:'Notenverteilung:'+barSVG(counts),
+    fields:[{lab:'Wie viele haben die Note '+kN+'?',ty:'num',a:counts[kN-1]},
+            {lab:'Relative Häufigkeit der Note '+kR+'? (2 Stellen)',ty:'num',a:Math.round(counts[kR-1]/tot*100)/100,tol:0.011}],
+    muster:'Insgesamt '+tot+'. Note '+kN+' = '+counts[kN-1]+'. Relativ Note '+kR+' = '+fmtN(Math.round(counts[kR-1]/tot*100)/100)+'.'});
+  const mn=ri(2,6),q1=mn+ri(2,4),q2=q1+ri(1,3),q3=q2+ri(2,4),mx=q3+ri(2,5);
+  T.push({top:'boxplots',titel:'Boxplot auswerten',q:'Der Boxplot zeigt Testergebnisse.'+examBoxSVG({min:mn,q1:q1,q2:q2,q3:q3,max:mx}),
+    fields:[{lab:'Median?',ty:'num',a:q2},{lab:'IQR?',ty:'num',a:q3-q1},
+            {lab:'Wo liegen die mittleren 50 %?',ty:'mc',o:['Zwischen Q1 = '+q1+' und Q3 = '+q3,'Zwischen Minimum und Maximum','Zwischen Median und Maximum','Zwischen 0 und Q1'],a:0}],
+    muster:'Median = '+q2+'. IQR = '+(q3-q1)+'. Box reicht von '+q1+' bis '+q3+'.'});
+  const EV=[{t:'eine gerade Zahl',s:[2,4,6],z:3},{t:'eine Zahl größer als 3',s:[4,5,6],z:3},{t:'eine Zahl kleiner als 3',s:[1,2],z:2},{t:'eine ungerade Zahl',s:[1,3,5],z:3}];
+  const ev=EV[ri(0,EV.length-1)];
+  T.push({top:'grundlagen',titel:'Ereignis',q:'Ein fairer Würfel. Ereignis E: „Es fällt '+ev.t+'“.',
+    fields:[{lab:'Gib E als Menge an',ty:'set',a:ev.s},
+            {lab:'P(E)? (Bruch)',ty:'fr',a:ev.z/6}],
+    muster:'Günstig: {'+ev.s.join(', ')+'} &rarr; P(E) = '+fr(ev.z,6)+'.'});
+  const r=ri(2,5),b=ri(2,5);
+  T.push({top:'wahrscheinlichkeit',titel:'Urne',q:'Urne mit '+r+' roten und '+b+' blauen Kugeln.',
+    fields:[{lab:'P(rot)? (Bruch)',ty:'fr',a:r/(r+b)},
+            {lab:'Nach zusätzlicher blauer Kugel: P(rot)? (Bruch)',ty:'fr',a:r/(r+b+1)}],
+    muster:'P(rot) = '+fr(r,r+b)+'. Danach: '+fr(r,r+b+1)+'.'});
+  T.push({top:'baum',titel:'Baumdiagramm',q:'Ein Glücksrad zeigt mit Wahrscheinlichkeit 2/5 „rot“. Zweimal drehen.',
+    fields:[{lab:'P(rot, rot)? (Bruch)',ty:'fr',a:4/25},
+            {lab:'P(genau einmal rot)? (Bruch)',ty:'fr',a:12/25}],
+    muster:'P(r,r) = 2/5 · 2/5 = 4/25. Genau einmal: 12/25.'});
+  const pA=[0.30,0.35,0.40,0.65][ri(0,3)];
+  T.push({top:'gegen',titel:'Gegenwahrscheinlichkeit',q:'P(A) = '+fmtN(pA)+'.',
+    fields:[{lab:'P(&#275;)? (Dezimalzahl)',ty:'num',a:1-pA},
+            {lab:'Treffer 0,6 pro Wurf, zwei Würfe: P(mindestens ein Treffer)?',ty:'num',a:0.84}],
+    muster:'P(&#275;) = '+fmtN(1-pA)+'. Mindestens ein Treffer = 0,84.'});
+  const a=ri(6,24),b2=ri(6,24),c=ri(6,24),d=ri(6,24),n=a+b2+c+d;
+  T.push({top:'vierfelder',titel:'Vierfeldertafel',q:'Tafel (n = '+n+'): <table class="tbl"><tr><th></th><th>B</th><th>B&#772;</th><th>&Sigma;</th></tr><tr><th>A</th><td>'+a+'</td><td>'+b2+'</td><td>'+(a+b2)+'</td></tr><tr><th>&#274;</th><td>'+c+'</td><td>?</td><td>'+(c+d)+'</td></tr><tr><th>&Sigma;</th><td>'+(a+c)+'</td><td>'+(b2+d)+'</td><td>'+n+'</td></tr></table>',
+    fields:[{lab:'Wert im Feld &#274;&cap;B&#772;?',ty:'num',a:d}],
+    muster:n+' &minus; ('+a+' + '+b2+' + '+c+') = '+d+'.'});
+  const nn=[20,25,40,50][ri(0,3)],kk=ri(3,Math.floor(nn/2));
+  T.push({top:'grundlagen',titel:'Relative Häufigkeit',q:'Bei '+nn+' Würfen fiel '+kk+'-mal die 6.',
+    fields:[{lab:'Relative Häufigkeit? (2 Stellen)',ty:'num',a:Math.round(kk/nn*100)/100,tol:0.011},
+            {lab:'Absolute Häufigkeit?',ty:'num',a:kk}],
+    muster:'Absolut = '+kk+'. Relativ = '+fmtN(Math.round(kk/nn*100)/100)+'.'});
+  const KONZ=[
+   {q:'Was ist ein Elementarereignis?',o:['Ein Ereignis aus genau einem Ergebnis','Ein Ereignis mit P = 1','Die Ergebnismenge selbst','Ein unmögliches Ereignis'],a:0,e:'Es enthält genau ein Ergebnis.'},
+   {q:'Wann darf man die Laplace-Formel verwenden?',o:['Bei Gleichwahrscheinlichkeit','Immer','Nie bei Würfeln','Nur bei Prozentangaben'],a:0,e:'Sie setzt Gleichwahrscheinlichkeit voraus.'},
+   {q:'Vor der Medianberechnung muss man …',o:['die Daten sortieren','den Mittelwert berechnen','die Spannweite bestimmen','quadrieren'],a:0,e:'Der Median braucht die sortierte Reihe.'}];
+  const kz=KONZ[ri(0,KONZ.length-1)];
+  T.push({top:'grundlagen',titel:'Grundbegriffe',q:kz.q,fields:[{lab:'Antwort wählen',ty:'mc',o:kz.o,a:kz.a}],muster:kz.e});
+  return shuffle(T);
+}
+function renderExam(){
+  const host=$('#examHost');host.innerHTML='';
+  EXAM.tasks.forEach((t,i)=>{
+    let h='<div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Aufgabe '+(i+1)+' · '+t.titel+' <span class="badge">'+TNAMES[t.top]+'</span></h3><div class="exq" style="font-weight:500">'+t.q+'</div>';
+    t.fields.forEach((f,j)=>{
+      h+='<div class="fld"><label>'+(String.fromCharCode(97+j))+') '+f.lab+'</label>';
+      if(f.ty==='mc'){h+='<div class="opts">'+f.o.map((o,k)=>'<button class="opt" role="radio" data-i="'+i+'" data-j="'+j+'" data-k="'+k+'" aria-checked="false"><span class="mk"></span><span>'+o+'</span></button>').join('')+'</div>';}
+      else h+='<input class="inp ex-in" data-i="'+i+'" data-j="'+j+'" inputmode="text" autocomplete="off">';
+      h+='</div>'});
+    h+='</div>';host.insertAdjacentHTML('beforeend',h)});
+  host.addEventListener('click',e=>{const btn=e.target.closest('.opt');if(!btn)return;
+    $$('button.opt',host).filter(x=>x.dataset.i===btn.dataset.i&&x.dataset.j===btn.dataset.j).forEach(x=>{x.classList.remove('sel');x.setAttribute('aria-checked','false')});
+    btn.classList.add('sel');btn.setAttribute('aria-checked','true')});
+  let pts=0;EXAM.tasks.forEach(t=>pts+=t.fields.length);$('#exPts').textContent=pts+' P. möglich';
+}
+function examTimer(){
+  const chip=$('#exTimer');if(!EXAM||EXAM.rem==null)return;
+  EXAM.rem--;const m=Math.floor(EXAM.rem/60),s2=EXAM.rem%60;
+  chip.textContent=(m<10?'0':'')+m+':'+(s2<10?'0':'')+s2;
+  chip.classList.toggle('low',EXAM.rem<=120);
+  if(EXAM.rem<=0){clearInterval(EXAM.iv);EXAM.iv=null;submitExam(true)}
+}
+function fmtAns(f){return f.ty==='mc'?'Richtig: '+f.o[f.a]:'Richtig: '+fmtN(Math.round(f.a*1000)/1000)}
+function submitExam(auto){
+  if(!EXAM)return;
+  if(!auto&&!confirm('Arbeit jetzt abgeben?'))return;
+  if(EXAM.iv){clearInterval(EXAM.iv);EXAM.iv=null}
+  const host=$('#examHost');let got=0,max=0;const perTop={};
+  const rep=EXAM.tasks.map((t,i)=>{
+    let rows='',taskOk=0;
+    t.fields.forEach((f,j)=>{
+      max++;const bt=perTop[t.top]||(perTop[t.top]=[0,0]);
+      let ok=false,given='–';
+      if(f.ty==='mc'){const sel=$$('button.opt',host).find(x=>x.dataset.i==i&&x.dataset.j==j&&x.classList.contains('sel'));
+        const val=sel?+sel.dataset.k:-1;given=val>=0?f.o[val]:'(leer)';ok=val===f.a;}
+      else{const inp=$$('input.ex-in',host).find(x=>x.dataset.i==i&&x.dataset.j==j);
+        const raw=inp?inp.value:'';given=raw||'(leer)';
+        const v=valOf(raw);ok=!isNaN(v)&&Math.abs(v-f.a)<=(f.tol!=null?f.tol:0.001)}
+      if(ok){got++;taskOk++;bt[0]++}else bt[1]++;
+      rows+='<div class="row" style="padding:6px 0;border-bottom:1px solid rgba(96,165,250,.08)"><span>'+(ok?'&#10003;':'&#10007;')+' '+String.fromCharCode(97+j)+') Deine Antwort: <span class="mono">'+given+'</span></span><span class="mono" style="color:var(--acc)">'+fmtAns(f)+'</span></div>';
+    });
+    return '<div class="rep"><div class="row"><b>Aufgabe '+(i+1)+' · '+t.titel+'</b><span class="stt '+(taskOk===t.fields.length?'g':(taskOk>0?'y':'r'))+'">'+taskOk+' / '+t.fields.length+' P.</span></div>'+rows+'<p style="margin-top:10px;font-size:.9rem;color:var(--tx2)"><b style="color:var(--cy)">Musterlösung:</b> '+t.muster+'</p></div>';
+  }).join('');
+  const pct=max?got/max:0;
+  const note=pct>=0.92?'sehr gut':pct>=0.78?'gut':pct>=0.6?'befriedigend':pct>=0.45?'ausreichend':'noch üben';
+  for(const k in perTop){const bt=D.t[k]||(D.t[k]=[0,0,0]);bt[0]+=perTop[k][0];bt[1]+=perTop[k][1];bt[2]+=perTop[k][0]+perTop[k][1]}save();updChip();
+  let ta='<table class="tbl"><tr><th>Thema</th><th>richtig</th><th>falsch</th></tr>';
+  for(const k in perTop)ta+='<tr><td style="font-family:var(--fb);text-align:left">'+TNAMES[k]+'</td><td>'+perTop[k][0]+'</td><td>'+perTop[k][1]+'</td></tr>';
+  ta+='</table>';
+  $('#examReport').innerHTML='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Ergebnis'+(auto?' · Zeit abgelaufen':'')+'</h3>'+
+   '<p style="font-size:1.6rem;font-family:var(--fm);margin:8px 0">'+got+' / '+max+' Punkten <span class="stt '+(pct>=0.6?'g':'y')+'">'+Math.round(pct*100)+' % · '+note+'</span></p>'+
+   '<h3>Themenanalyse</h3>'+ta+'<h3 style="margin-top:14px">Musterlösungen</h3>'+rep+
+   '<button class="btn pri" id="btnNewExam">Neue Klassenarbeit</button></div>';
+  $('#examRun').classList.add('hidden');$('#examReport').classList.remove('hidden');
+  $('#btnNewExam').addEventListener('click',examReset);
+  EXAM=null;window.scrollTo(0,0);
+}
+function examReset(){$('#examReport').classList.add('hidden');$('#examSetup').classList.remove('hidden')}
+
+/* ============ Dashboard & Fortschritt ============ */
+function countUp(el,target,suffix){
+  if(PRM){el.textContent=(suffix==='%'?Math.round(target):target)+(suffix||'');return}
+  const t0=performance.now(),dur=650;
+  (function f(t){const p=Math.min(1,(t-t0)/dur),v=target*p;
+    el.textContent=(suffix==='%'?Math.round(v):Math.round(v))+(suffix||'');if(p<1)requestAnimationFrame(f)})(t0);
+}
+function buildTopicGrid(){
+  const grid=$('#topicGrid');
+  const desc={grundlagen:'Zufallsexperiment, &Omega;, Ereignis',statistik:'Mittelwert, Median',boxplots:'Fünf Kennwerte, Quartile',wahrscheinlichkeit:'Laplace-Formel',experimente:'Würfel, Münze, Urne',baum:'Pfadregel &amp; Summenregel',gegen:'Komplement',vierfelder:'Schnittmengen',fehler:'Stolperfallen'};
+  grid.innerHTML=TOPICS.map(k=>{const t=D.t[k];const acc=t&&t[2]?Math.round(100*t[0]/t[2]):0;
+    return '<a class="tcard" href="#/'+k+'"><span class="big">'+k[0].toUpperCase()+'</span><h3>'+TNAMES[k]+'</h3><p>'+desc[k]+'</p><div class="pbar"><i style="width:'+acc+'%"></i></div></a>'}).join('');
+}
+function recommend(){
+  for(let i=0;i<TOPICS.length;i++){const id=TOPICS[i];const t=D.t[id];
+    if(!D.seen[id])return{id:id,why:'Dieses Thema hast du dir noch nicht angesehen.'};
+    if(t&&t[1]>t[0])return{id:id,why:'Hier waren mehr Antworten falsch als richtig.'};
+    if(!t||t[2]<3)return{id:id,why:'Hier hast du noch wenig geübt.'}}
+  return{id:'arbeit',why:'Alle Themen sind geübt – Zeit für die Prüfungssimulation!'};
+}
+function initHome(){
+  const t=totals();const seenN=TOPICS.filter(k=>D.seen[k]).length;
+  const learned=TOPICS.filter(k=>D.t[k]&&D.t[k][2]>=3&&(D.t[k][0]/D.t[k][2])>=0.6).length;
+  countUp($('#stDone'),t.n);countUp($('#stRight'),t.c);
+  countUp($('#stAcc'),t.n?Math.round(100*t.c/t.n):0,'%');countUp($('#stSeen'),seenN);
+  const pct=TOPICS.length?Math.round(100*learned/TOPICS.length):0;
+  $('#ringFg').style.strokeDashoffset=String(351.9*(1-pct/100));
+  $('#ringTxt').textContent=pct+' %';
+  const rec=recommend();$('#recWhy').textContent=rec.why;$('#recBtn').href='#/'+rec.id;
+  $('#recBtn').textContent=(rec.id==='arbeit'?'Zur Klassenarbeit &rarr;':'Jetzt lernen: '+TNAMES[rec.id]);
+  $('#lastTopic').textContent=D.last&&TNAMES[D.last]?'Zuletzt: '+TNAMES[D.last]:'Noch nichts bearbeitet – leg mit den Grundlagen los!';
+  if(!$('#wheelHome').dataset.on){$('#wheelHome').dataset.on='1';makeWheel($('#wheelHome'),true)}
+  buildTopicGrid();
+  const h=new Date().getHours();
+  $('#greet').textContent=(h<11?'Guten Morgen! ':h<18?'Hallo! ':'Guten Abend! ')+'Hier lernst du Statistik und Wahrscheinlichkeitsrechnung.';
+}
+function initProgress(){
+  let h='<table class="tbl"><tr><th>Thema</th><th>Aufgaben</th><th>richtig</th><th>Quote</th><th>Status</th></tr>';
+  TOPICS.forEach(k=>{const t=D.t[k]||[0,0,0];const acc=t[2]?Math.round(100*t[0]/t[2]):0;
+    let st,cls;if(t[2]>=3&&acc>=80){st='Sehr gut verstanden';cls='g'}else if(t[2]>=1&&acc>=50){st='Noch üben';cls='y'}else if(t[2]>=1){st='Wiederholen';cls='r'}else{st='Noch offen';cls='n'}
+    h+='<tr><td style="font-family:var(--fb);text-align:left">'+TNAMES[k]+'</td><td>'+t[2]+'</td><td>'+t[0]+'</td><td>'+(t[2]?acc+' %':'–')+'</td><td><span class="stt '+cls+'">'+st+'</span></td></tr>'});
+  $('#progHost').innerHTML=h+'</table>';
+  const wh=$('#wrongHost');
+  if(!D.wrong.length)wh.innerHTML='<p style="color:var(--tx3)">Aktuell keine Fehler gespeichert – stark! &#10003;</p>';
+  else wh.innerHTML=D.wrong.map(id=>{const ex=EX[id];if(!ex)return'';
+    return '<div class="rep"><div class="row"><span style="font-size:.92rem">'+ex.q.replace(/<[^>]*>/g,'').slice(0,90)+'…</span><button class="btn sm pri wf" data-id="'+id+'">Üben</button></div></div>'}).join('');
+  wh.onclick=e=>{const btn=e.target.closest('.wf');if(!btn)return;startSession([btn.dataset.id],'Fehlertraining')};
+  $('#btnWrongAll').style.display=D.wrong.length?'':'none';
+}
+
+/* ============ Router ============ */
+const PAGES=['home','grundlagen','statistik','boxplots','wahrscheinlichkeit','experimente','baum','gegen','vierfelder','fehler','formeln','uebungen','arbeit','fortschritt'];
+const INITED={};let CUR='home';
+function go(id){
+  if(PAGES.indexOf(id)<0)id='home';
+  if(EXAM&&CUR==='arbeit'&&id!=='arbeit'){if(!confirm('Die Klassenarbeit läuft noch. Verlassen bricht sie ab.')){location.hash='#/arbeit';return}if(EXAM.iv)clearInterval(EXAM.iv);EXAM=null;$('#examRun').classList.add('hidden');$('#examReport').classList.add('hidden');$('#examSetup').classList.remove('hidden')}
+  $$('.page').forEach(p=>p.classList.remove('act'));
+  const pg=$('#pg-'+id);pg.classList.add('act');
+  $$('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#/'+id?'page':'false'));
+  CUR=id;document.title=(pg.dataset.title||'Daten & Zufälle')+' · Klasse 10';
+  if(!INITED[id]){INITED[id]=1;pageInit(id)}
+  if(id==='home')initHome();
+  if(id==='fortschritt')initProgress();
+  if(id==='uebungen')updateSessChip();
+  $$('.exm:not([data-done])',pg).forEach(m=>{m.dataset.done='1';const exid=m.dataset.ex;const ex=EX[exid];if(ex)renderEx(m,ex,exid,{})});
+  if(TOPICS.indexOf(id)>=0)D.seen[id]=1;
+  D.last=id;save();
+  window.scrollTo({top:0,behavior:PRM?'auto':'smooth'});
+}
+function pageInit(id){
+  if(id==='grundlagen'){ggnDraw();$('#ggnChart').parentElement.addEventListener('click',e=>{const btn=e.target.closest('[data-ggn]');if(btn)ggnAdd(+btn.dataset.ggn)})}
+  if(id==='statistik'){$('#btnStat').addEventListener('click',statCalc);$('#statIn').addEventListener('keydown',e=>{if(e.key==='Enter')statCalc()})}
+  if(id==='boxplots'){$('#btnBox').addEventListener('click',boxCalc);$('#boxIn').addEventListener('keydown',e=>{if(e.key==='Enter')boxCalc()})}
+  if(id==='experimente'){
+    if(!$('#urnLab').dataset.on){$('#urnLab').dataset.on='1';
+      $('#urnLab').innerHTML='<h3 style="margin-top:10px">Urnen-Labor</h3><div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
+      '<span>R:</span><input class="inp nin" type="number" id="urnR" min="1" max="8" value="3"><span>B:</span><input class="inp nin" type="number" id="urnB" min="1" max="8" value="2">'+
+      '<select class="inp" id="urnMode" style="max-width:220px;min-height:44px"><option value="z">mit Zurücklegen</option><option value="o">ohne Zurücklegen</option></select>'+
+      '<button class="btn sm pri" id="btnUrn">Berechnen</button></div><div id="urnOut"></div>';
+      $('#btnUrn').addEventListener('click',()=>{
+        const r=Math.max(1,Math.min(8,parseNum($('#urnR').value)||1)),b=Math.max(1,Math.min(8,parseNum($('#urnB').value)||1)),z=$('#urnMode').value==='z',n=r+b;
+        URN={r:r,b:b,z:z};let h='<table class="tbl"><tr><th>Pfad</th><th>Rechnung</th><th>Ergebnis</th></tr>';
+        const paths=[['r','r'],['r','b'],['b','r'],['b','b']];
+        paths.forEach(p=>{const p1=p[0]==='r'?[r,n]:[b,n];let p2;
+          if(z)p2=p[1]==='r'?[r,n]:[b,n];
+          else p2=p[1]==='r'?[r-1,n-1]:[b-1,n-1];
+          h+='<tr><td>'+p[0]+p[1]+'</td><td>'+fr(p1[0],p1[1])+' · '+fr(p2[0],p2[1])+'</td><td><b>'+fr(p1[0]*p2[0],p1[1]*p2[1])+'</b></td></tr>'});
+        $('#urnOut').innerHTML=h+'</table>';drawTree()})}
+    if(!$('#wheelLab').dataset.on){$('#wheelLab').dataset.on='1';makeWheel($('#wheelLab'),false)}
+  }
+  if(id==='baum'){drawTree();
+    $('#btnUrnenArt').addEventListener('click',()=>{URN.z=!URN.z;$('#btnUrnenArt').textContent='Modus: '+(URN.z?'mit':'ohne')+' Zurücklegen';$('#btnUrnenArt').setAttribute('aria-pressed',String(!URN.z));drawTree()});
+    const up=()=>{URN.r=Math.max(1,Math.min(8,parseNum($('#urnR2').value)||3));URN.b=Math.max(1,Math.min(8,parseNum($('#urnB2').value)||2));drawTree()};
+    $('#urnR2').addEventListener('change',up);$('#urnB2').addEventListener('change',up)}
+  if(id==='vierfelder'){vfNew();$('#btnVfCheck').addEventListener('click',vfCheck);$('#btnVfNew').addEventListener('click',vfNew)}
+  if(id==='formeln')fcBuild();
+  if(id==='uebungen'){$('#btnExStart').addEventListener('click',()=>{SES=null;updateSessChip();startRandom()})}
+  if(id==='arbeit'){
+    $('#btnExamStart').addEventListener('click',()=>{
+      EXAM={tasks:buildExam(),rem:null,iv:null};
+      const mins=+$('#exTime').value;
+      $('#examSetup').classList.add('hidden');$('#examRun').classList.remove('hidden');
+      renderExam();
+      const chip=$('#exTimer');
+      if(mins>0){EXAM.rem=mins*60;chip.classList.remove('hidden');chip.textContent=mins+':00';EXAM.iv=setInterval(examTimer,1000)}
+      else chip.classList.add('hidden');
+      window.scrollTo(0,0)});
+    $('#btnExamSubmit').addEventListener('click',()=>submitExam(false));
+  }
+  if(id==='fortschritt'){$('#btnReset').addEventListener('click',()=>{if(confirm('Wirklich den gesamten Fortschritt löschen?')){const pf=D.pf;D={pf:pf,t:{},seen:{},wrong:[],last:''};save();updChip();initProgress();toast('Fortschritt zurückgesetzt.')}});
+    $('#btnWrongAll').addEventListener('click',()=>{if(D.wrong.length)startSession(D.wrong.slice(),'Fehlertraining')})}
+}
+window.addEventListener('hashchange',()=>go(location.hash.replace('#/','')||'home'));
+
+/* ============ Performance-Modus & Start ============ */
+if(D.pf===undefined){D.pf=(PRM||(navigator.hardwareConcurrency||8)<=2||(navigator.deviceMemory||8)<=2)?1:0;save()}
+function applyPerf(){document.body.classList.toggle('perf',!!D.pf);$('#btnPerf').setAttribute('aria-pressed',String(!!D.pf));$('#btnPerf').classList.toggle('on',!!D.pf)}
+$('#btnPerf').addEventListener('click',()=>{D.pf=D.pf?0:1;save();applyPerf();toast(D.pf?'Performance-Modus aktiv.':'Standard-Darstellung.')});
+document.addEventListener('click',e=>{
+  const mini=e.target.closest('[data-mini]');
+  if(mini){const top=mini.dataset.mini;const ids=shuffle(Object.keys(EX).filter(k=>EX[k].top===top)).slice(0,3);startSession(ids,'Mini-Wiederholung');return}
+  const st=e.target.closest('[data-act="step"]');
+  if(st){const box=st.closest('.steps');const items=$$('.st',box);let next=null;for(let i=0;i<items.length;i++){if(!items[i].classList.contains('on')){next=items[i];break}}
+    if(next){next.classList.add('on');let left=0;for(let i=0;i<items.length;i++){if(!items[i].classList.contains('on'))left++}
+      st.textContent=left?'Nächsten Schritt zeigen ('+left+' übrig)':'Alles gezeigt';if(!left)st.disabled=true}return}
+});
+$$('.steps').forEach(b=>{const f=$('.st',b);if(f)f.classList.add('on')});
+applyPerf();updChip();
+go(location.hash.replace('#/','')||'home');
+</script>
+</body>
+</html>
