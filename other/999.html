@@ -1,512 +1,1660 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8" />
-<title>Alien Planet — Infinite Survival</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0c0308">
+<title>SMARTOPOLY – Wie viel Blut klebt an deinem Smartphone?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩸</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/unbounded@latest/latin-700-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/unbounded@latest/latin-900-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/space-grotesk@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/space-grotesk@latest/latin-700-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/ibm-plex-mono@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/css/ibm-plex-mono@latest/latin-600-normal.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<!--
+════════════════════════════════════════════════════════════════════════════
+ SMARTOPOLY – Debug-Protokoll (Fehler behoben)
+────────────────────────────────────────────────────────────────────────────
+ BUG #1  Startbildschirm unscharf: Das Setup-Overlay nutzte .ov mit
+         backdrop-filter: blur(9px) über die ganze Seite → alles verschwommen.
+         FIX: eigene Klasse .ov.solid OHNE backdrop-filter, deckender Verlauf.
+ BUG #2  NaN-Anzeige: chip() bekam in fxChips()/netLine() einen STRING statt
+         einer Zahl → fxr() rechnete Math.abs("0,18") = NaN ("±NaN Mio €").
+         FIX: neue Helfer mio()/kg()/rep() mit sauberer Vorzeichenlogik.
+ BUG #3  ReferenceError: pr is not defined – Ereigniskarte
+         „Wasserkonflikt in der Atacama" nutzte die Callback-Variable `pr`
+         außerhalb von .some() → Karte crashte das Spiel.
+         FIX: .find() statt .some(), Variable korrekt gebunden.
+ BUG #4  Modal-Kollision: Feld-Info / Regeln / Quellen / Akten überschrieben
+         ein offenes Entscheidungs-Modal → Zug hing fest (Phase 2, keine
+         Buttons). FIX: zweites Overlay #ov2 (z-index 120) nur für Infos.
+ BUG #5  Insolvenz-Modal wurde verschluckt: resolveCard() rief fn() und dann
+         closeModal() → das von checkInsolvenz() geöffnete Fenster wurde
+         sofort wieder geschlossen. FIX: erst closeModal(), dann Effekt.
+ BUG #6  Toter Spieler blockierte Spiel: arrive() returnte bei !p.alive ohne
+         die Buttons zu sperren. FIX: Buttons deaktivieren + Phase setzen.
+ BUG #7  Dock überdeckte Inhalt auf kleinen Screens (fixe --dock-Höhe).
+         FIX: fitDock() misst die echte Höhe und setzt body-padding-bottom.
+ BUG #8  passStart() rechnete p.um += gain ohne Rundung → Fließkomma-Drift
+         (0.6999999 Mio €). FIX: Rundung auf 3 Stellen überall.
+ BUG #9  Ereignis-Entscheidungen landeten nicht im Runden-Log → AFB-Fragen
+         passten nicht zur Spielsituation. FIX: logDec() in resolveCard().
+ BUG #10 AFB_GEN war toter Code. FIX: Fallback, wenn alle Fragen verbraucht.
+ BUG #11 setView('map') aus der Feld-Info ließ das Info-Overlay offen.
+         FIX: closeInfo() vor dem Ansichtswechsel.
+ BUG #12 Pressekonferenz ohne Akten änderte die Stimmung NACH dem Text.
+         FIX: Reihenfolge korrigiert.
+ BUG #13 ESC schloss nichts. FIX: ESC schließt Info-Overlay, sonst Hinweis.
+────────────────────────────────────────────────────────────────────────────
+ In VS Code bearbeitet. Mit KI bearbeitet (WICHTIG: nicht erstellt).
+════════════════════════════════════════════════════════════════════════════
+-->
 <style>
-  html, body { margin:0; padding:0; overflow:hidden; background:#000; font-family: 'Segoe UI', sans-serif; color:#fff; }
-  canvas { display:block; }
-  #hud {
-    position:fixed; inset:0; pointer-events:none; z-index:10;
-    text-shadow: 0 0 8px #0ff, 0 0 2px #000;
-  }
-  #crosshair {
-    position:absolute; top:50%; left:50%; width:20px; height:20px;
-    transform:translate(-50%,-50%);
-    border:2px solid #0ff; border-radius:50%;
-    box-shadow: 0 0 10px #0ff, inset 0 0 6px #0ff;
-  }
-  #crosshair::before, #crosshair::after{
-    content:""; position:absolute; background:#0ff; box-shadow:0 0 6px #0ff;
-  }
-  #crosshair::before{ top:50%; left:-8px; right:-8px; height:2px; transform:translateY(-50%); }
-  #crosshair::after{ left:50%; top:-8px; bottom:-8px; width:2px; transform:translateX(-50%); }
-  #stats {
-    position:absolute; top:12px; left:12px; font-size:14px; line-height:1.5;
-    background: rgba(0,20,30,0.4); padding:8px 14px; border-radius:8px;
-    border:1px solid #0ff4;
-  }
-  #stats b { color:#0ff; }
-  #hpbar, #ammo {
-    position:absolute; bottom:20px; left:20px;
-    font-size:18px; font-weight:bold;
-  }
-  #hpbar { color:#0f8; }
-  #ammo { right:20px; left:auto; color:#ff0; }
-  #msg {
-    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-    font-size:22px; text-align:center; background:rgba(0,0,0,.6);
-    padding:20px 30px; border:1px solid #0ff; border-radius:12px;
-    pointer-events:auto; cursor:pointer;
-  }
-  #msg small { display:block; margin-top:6px; opacity:.7; font-size:13px; }
-  .hidden { display:none !important; }
+:root{
+  --bg:#0c0308; --ink:#ffe9ee; --mut:#c99aa6; --dim:#8a5b68;
+  --blood:#ff2e4d; --blood2:#a80f2b; --deep:#3d0715;
+  --gold:#f0b44c; --mine:#ff5964; --fact:#ff8a4a; --recy:#5ad489; --vio:#c78bff;
+  --good:#5ad489; --bad:#ff5964; --warn:#f0b44c;
+  --glass:linear-gradient(155deg,rgba(255,72,96,.10),rgba(84,6,24,.24));
+  --line:rgba(255,90,112,.24);
+  --dock:96px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;overflow-x:hidden;position:relative;padding-bottom:calc(var(--dock) + 16px)}
+button,input,select{font-family:inherit}
+i[data-lucide]{display:inline-block;vertical-align:middle;width:1em;height:1em;stroke-width:2;stroke:currentColor;fill:none;flex:none}
+a{color:var(--gold)}
+
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;opacity:.55;filter:blur(10px)}
+.b1{width:70vmax;height:70vmax;left:-25vmax;top:-30vmax;background:radial-gradient(circle at 40% 40%,rgba(168,15,43,.5),transparent 65%);animation:drift1 34s ease-in-out infinite alternate}
+.b2{width:60vmax;height:60vmax;right:-22vmax;bottom:-28vmax;background:radial-gradient(circle at 60% 50%,rgba(255,46,77,.22),transparent 60%);animation:drift2 41s ease-in-out infinite alternate}
+.b3{width:34vmax;height:34vmax;left:38vw;top:52vh;background:radial-gradient(circle,rgba(90,4,18,.65),transparent 70%);animation:drift3 27s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(9vw,7vh) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-8vw,-9vh) scale(1.1)}}
+@keyframes drift3{to{transform:translate(-10vw,-8vh) scale(.85)}}
+.noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E")}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 50% 20%,transparent 55%,rgba(4,0,2,.75))}
+
+header{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px 16px;background:linear-gradient(180deg,rgba(20,3,9,.95),rgba(20,3,9,.78));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+.logo{display:flex;align-items:baseline;gap:8px}
+.logo h1{font-family:'Unbounded';font-weight:900;font-size:clamp(17px,2.3vw,26px);letter-spacing:.05em;white-space:nowrap}
+.logo h1 b{color:var(--blood);text-shadow:0 0 18px rgba(255,46,77,.6)}
+.drop{display:inline-block;animation:drip 2.6s ease-in-out infinite;font-size:.85em}
+@keyframes drip{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(4px) scale(1.12)}60%{transform:translateY(0)}}
+.tagline{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.2em;color:var(--mut);text-transform:uppercase}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.roundchip{font-family:'IBM Plex Mono';font-size:12px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:rgba(255,46,77,.07);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.iconbtn{width:38px;height:38px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:var(--ink);transition:.15s}
+.iconbtn:hover{border-color:var(--blood);background:rgba(255,46,77,.18);transform:translateY(-2px)}
+.iconbtn i[data-lucide]{width:17px;height:17px}
+.ticker{width:100%;overflow:hidden;font-family:'IBM Plex Mono';font-size:11px;color:#ffb9c4;
+  border-top:1px dashed rgba(255,90,112,.2);padding-top:6px;white-space:nowrap}
+.ticker span{margin-right:3em;animation:tickIn .6s ease;display:inline-block}
+@keyframes tickIn{from{opacity:0;transform:translateY(-8px)}}
+
+.btn{font-family:'Space Grotesk';font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;
+  padding:11px 18px;border-radius:12px;border:1px solid rgba(255,90,112,.45);
+  background:linear-gradient(160deg,rgba(255,60,88,.28),rgba(120,8,30,.42));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 18px rgba(160,10,40,.35);
+  transition:transform .15s,box-shadow .2s,filter .2s;position:relative;overflow:hidden;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;min-height:44px}
+.btn i[data-lucide]{width:15px;height:15px}
+.btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.18)}
+.btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn.ghost{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.18);box-shadow:none}
+.btn.small{padding:7px 12px;font-size:12px;border-radius:9px;min-height:34px}
+.btn.big{font-size:17px;padding:14px 26px;border-radius:14px}
+.btn.next{animation:glowPulse 1.5s ease-in-out infinite}
+@keyframes glowPulse{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 0 rgba(255,46,77,.55)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 26px 4px rgba(255,46,77,.45)}}
+.btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:skewX(-20deg);transition:left .5s}
+.btn:hover::after{left:130%}
+
+main{position:relative;z-index:5;display:grid;gap:14px;padding:14px;max-width:1780px;margin:0 auto;
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"board" "map" "side"}
+.boardpanel{grid-area:board}.mappanel{grid-area:map}.side{grid-area:side;display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:1024px){main{grid-template-columns:minmax(0,1.55fr) minmax(330px,400px);grid-template-areas:"board side" "map side"}
+  .side{position:sticky;top:96px;max-height:calc(100dvh - 130px);overflow-y:auto;padding-right:4px}}
+@media(min-width:1560px){main{grid-template-columns:minmax(0,1.35fr) minmax(340px,400px) minmax(310px,370px);grid-template-areas:"board map side"}}
+.side::-webkit-scrollbar,#log::-webkit-scrollbar,.modal::-webkit-scrollbar,.routelist::-webkit-scrollbar{width:5px}
+.side::-webkit-scrollbar-thumb,#log::-webkit-scrollbar-thumb,.modal::-webkit-scrollbar-thumb,.routelist::-webkit-scrollbar-thumb{background:rgba(255,46,77,.4);border-radius:3px}
+
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:18px;
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 38px rgba(0,0,0,.45);padding:13px}
+.panel h3{font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:.24em;color:var(--mut);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.panel h3 i[data-lucide]{width:14px;height:14px;color:var(--blood)}
+.panel h3 .hint{margin-left:auto;letter-spacing:.06em;text-transform:none;font-size:10px;color:var(--dim)}
+
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:5px;
+  aspect-ratio:1/1;width:min(100%,calc(100dvh - 250px));max-width:900px;margin:0 auto;position:relative;
+  background:linear-gradient(150deg,rgba(46,5,16,.75),rgba(15,2,7,.9));
+  border:1px solid var(--line);border-radius:20px;padding:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 60px rgba(0,0,0,.6),0 0 90px rgba(168,15,43,.14)}
+.field{position:relative;border-radius:9px;padding:4px;display:flex;flex-direction:column;gap:2px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,46,77,.05));
+  border:1px solid rgba(255,255,255,.1);border-top:3px solid var(--sc,#888);
+  transition:transform .18s,box-shadow .18s;cursor:pointer}
+.field:hover,.field.hot{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 14px color-mix(in srgb,var(--sc) 45%,transparent)}
+.field.active{animation:pulseF 1.4s ease-in-out infinite;z-index:3}
+@keyframes pulseF{0%,100%{box-shadow:0 0 0 1px rgba(255,46,77,.7),0 0 18px rgba(255,46,77,.5)}50%{box-shadow:0 0 0 3px rgba(255,46,77,.9),0 0 30px rgba(255,46,77,.7)}}
+.field .f-flag{font-size:clamp(8px,1vw,11px);line-height:1;letter-spacing:-1px}
+.field .f-ico{font-size:clamp(12px,1.7vw,19px);line-height:1}
+.field .f-nm{font-weight:700;font-size:clamp(7px,.95vw,11px);line-height:1.12}
+.field .f-sub{font-family:'IBM Plex Mono';font-size:clamp(6px,.75vw,9px);color:var(--mut);letter-spacing:.02em;line-height:1.15}
+.field .f-cost{margin-top:auto;font-family:'IBM Plex Mono';font-size:clamp(6px,.75vw,9px);color:var(--gold);align-self:flex-start;
+  padding:1px 4px;border-radius:5px;background:rgba(0,0,0,.4);border:1px solid rgba(240,180,76,.3)}
+.field .own{position:absolute;top:2px;right:3px;font-size:clamp(7px,.9vw,10px);line-height:1}
+.field .own.fair{color:var(--good)}.field .own.bad{color:var(--bad)}.field .own.sec{color:var(--vio)}
+.field.corner .f-nm{font-size:clamp(7.5px,1.05vw,12px)}
+.hub{grid-area:2/2/8/8;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;padding:12px;overflow:hidden;
+  background:radial-gradient(80% 90% at 50% 0%,rgba(168,15,43,.28),rgba(12,2,6,.72));
+  border:1px solid rgba(255,90,112,.2);box-shadow:inset 0 0 60px rgba(120,8,30,.35)}
+.hub-q{display:flex;flex-direction:column;line-height:1.24}
+.hub-q span{font-family:'IBM Plex Mono';font-size:clamp(7px,1vw,10.5px);letter-spacing:.3em;color:var(--mut)}
+.hub-q em{font-family:'Unbounded';font-weight:900;font-style:normal;font-size:clamp(14px,2.6vw,32px);color:var(--blood);text-shadow:0 0 26px rgba(255,46,77,.55)}
+.turnchip{font-size:12.5px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,46,77,.1);font-weight:700;display:inline-flex;align-items:center;gap:7px;max-width:100%}
+.turnchip i[data-lucide]{width:13px;height:13px}
+.hub-blood{font-family:'IBM Plex Mono';font-size:clamp(9.5px,1.1vw,12px);color:#ff9aa8;letter-spacing:.05em}
+.journey{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.journey i.sep{font-style:normal;color:var(--dim);display:inline-flex;align-items:center}
+.journey i.sep i[data-lucide]{width:12px;height:12px}
+.journey i.stage{font-style:normal;font-family:'IBM Plex Mono';font-size:clamp(7.5px,.95vw,10px);letter-spacing:.1em;padding:3px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.14);color:var(--dim);transition:.3s;display:inline-flex;align-items:center;gap:4px}
+.journey i.on{color:#14030a;font-weight:700;box-shadow:0 0 14px currentColor}
+.hub-stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.hub-stats b{font-family:'IBM Plex Mono';font-size:clamp(8px,1vw,10.5px);font-weight:600;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);color:var(--mut)}
+.token{position:absolute;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;z-index:6;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),rgba(120,8,30,.9) 60%);
+  border:2px solid rgba(255,235,240,.85);box-shadow:0 4px 10px rgba(0,0,0,.6),0 0 12px rgba(255,46,77,.4);
+  transition:left .3s cubic-bezier(.4,1.4,.5,1),top .3s cubic-bezier(.4,1.4,.5,1);transform:translate(-50%,-50%);pointer-events:none}
+
+.mapwrap{position:relative;border-radius:12px;overflow:hidden;background:radial-gradient(90% 120% at 50% 0%,rgba(60,6,20,.55),rgba(8,2,4,.9));border:1px solid rgba(255,255,255,.09)}
+#map{display:block;width:100%;height:auto}
+.mk circle.hit{fill:transparent;cursor:pointer}
+.mk circle.dot{transition:.2s}
+.mk.on circle.dot{filter:drop-shadow(0 0 8px currentColor)}
+.mk text.fl{font-size:9px;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.maplegend{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-family:'IBM Plex Mono';font-size:9.5px;color:var(--mut)}
+.maplegend span{display:inline-flex;align-items:center;gap:4px}
+.dotmark{width:8px;height:8px;border-radius:50%;display:inline-block}
+.mapinfo{margin-top:8px;font-size:12px;line-height:1.45;padding:9px 11px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.09);min-height:44px}
+.mapinfo b{color:var(--ink)}
+.routelist{margin-top:9px;max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.routeitem{display:flex;align-items:center;gap:7px;font-size:11.5px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.03);
+  border-left:3px solid var(--sc,#888);cursor:pointer;transition:.15s}
+.routeitem:hover{background:rgba(255,46,77,.12);transform:translateX(2px)}
+.routeitem .ri-n{font-family:'IBM Plex Mono';font-size:9px;color:var(--dim);width:16px}
+.routeitem .ri-nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.routeitem .ri-ow{font-family:'IBM Plex Mono';font-size:9px;color:var(--mut)}
+
+.meter{margin:6px 0}
+.meter .lbl{display:flex;justify-content:space-between;font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.1em;color:var(--mut);margin-bottom:4px}
+.bar{height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.bar .fill{height:100%;border-radius:5px;background:linear-gradient(90deg,#7d0e24,var(--blood));box-shadow:0 0 12px rgba(255,46,77,.6);transition:width .6s cubic-bezier(.3,1,.4,1)}
+.bar .fill.green{background:linear-gradient(90deg,#0f6b3a,var(--recy));box-shadow:0 0 12px rgba(90,212,137,.5)}
+.rounddots{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.rounddots b{width:21px;height:21px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono';font-size:9.5px;font-weight:400;
+  border:1px solid rgba(255,255,255,.15);color:var(--dim);background:rgba(255,255,255,.03)}
+.rounddots b.now{border-color:var(--blood);color:var(--ink);background:rgba(255,46,77,.2);box-shadow:0 0 10px rgba(255,46,77,.5)}
+.rounddots b.done{background:rgba(90,212,137,.18);color:var(--recy);border-color:rgba(90,212,137,.35)}
+.pcard{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 11px;margin-bottom:8px;background:rgba(20,3,9,.45);transition:.25s;position:relative}
+.pcard.on{border-color:var(--blood);box-shadow:0 0 0 1px rgba(255,46,77,.5),0 0 24px rgba(255,46,77,.28)}
+.pcard.dead{opacity:.4;filter:grayscale(.9)}
+.pcard .ph{display:flex;align-items:center;gap:8px}
+.pcard .av{font-size:18px}
+.pcard .nm{font-weight:700;font-size:13.5px}
+.pcard .vis{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.08em;color:var(--mut)}
+.pcard .badge{margin-left:auto;font-family:'IBM Plex Mono';font-size:8.5px;letter-spacing:.16em;color:#14030a;background:var(--blood);padding:3px 6px;border-radius:5px;font-weight:700;animation:pulseF 1.4s infinite}
+.pcard .stats{display:flex;gap:10px;margin-top:6px;font-family:'IBM Plex Mono';font-size:10.5px;flex-wrap:wrap}
+.pcard .stats b{color:var(--ink)}
+.pcard .stats .lbl2{color:var(--dim);font-size:8.5px;letter-spacing:.1em;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.chip{font-family:'IBM Plex Mono';font-size:8.5px;letter-spacing:.03em;padding:3px 6px;border-radius:5px;border:1px solid}
+.chip.fair{color:var(--recy);border-color:rgba(90,212,137,.4);background:rgba(90,212,137,.08)}
+.chip.bad{color:#ff8090;border-color:rgba(255,80,100,.4);background:rgba(255,46,77,.08)}
+.chip.sec{color:var(--vio);border-color:rgba(199,139,255,.4);background:rgba(199,139,255,.08)}
+#log{list-style:none;max-height:190px;overflow-y:auto;font-size:11.5px;display:flex;flex-direction:column;gap:5px}
+#log li{padding:5px 8px;border-left:2px solid var(--blood);background:rgba(255,46,77,.05);border-radius:0 7px 7px 0;animation:tickIn .4s ease;line-height:1.35}
+#log li b{color:#ffb9c4}
+
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:50;background:linear-gradient(180deg,rgba(22,3,10,.88),rgba(14,2,7,.99));
+  border-top:1px solid var(--line);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:0 -12px 34px rgba(0,0,0,.6)}
+.dock-in{max-width:1780px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dock-who{display:flex;align-items:center;gap:9px;min-width:0}
+.dock-who .av{font-size:26px;filter:drop-shadow(0 0 8px rgba(255,46,77,.5))}
+.dock-who .nm{font-weight:700;font-size:13.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.dock-who .sub{font-family:'IBM Plex Mono';font-size:9.5px;color:var(--mut);white-space:nowrap}
+.steps{display:flex;align-items:center;gap:5px;margin-left:auto}
+.step{display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.1em;color:var(--dim);
+  padding:6px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);white-space:nowrap;transition:.25s}
+.step b{width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9.5px;background:rgba(255,255,255,.08);font-weight:600}
+.step.on{color:#14030a;background:var(--blood);border-color:var(--blood);box-shadow:0 0 18px rgba(255,46,77,.5);font-weight:700}
+.step.on b{background:rgba(0,0,0,.25);color:#ffe9ee}
+.step.done{color:var(--recy);border-color:rgba(90,212,137,.4);background:rgba(90,212,137,.1)}
+.step.done b{background:rgba(90,212,137,.25)}
+.dock-act{display:flex;align-items:center;gap:9px;margin-left:auto}
+.dice{font-size:40px;line-height:1;filter:drop-shadow(0 0 12px rgba(255,46,77,.6));min-width:44px;text-align:center}
+.dice.rolling{animation:roll .12s linear infinite}
+@keyframes roll{0%{transform:rotate(-14deg) scale(1.1)}50%{transform:rotate(11deg) scale(.94)}100%{transform:rotate(-14deg) scale(1.08)}}
+.dock-note{font-family:'IBM Plex Mono';font-size:9.5px;color:var(--dim);width:100%;letter-spacing:.04em}
+@media(max-width:1023px){.dock-in{padding:8px 10px;gap:9px}
+  .steps{order:3;width:100%;margin-left:0;justify-content:center}.dock-act{margin-left:auto}
+  .dock-note{display:none}}
+@media(max-width:520px){.steps .step{padding:5px 7px;font-size:9px}.steps .step span{display:none}.dice{font-size:32px}.btn.big{font-size:15px;padding:12px 18px}}
+
+.viewtabs{display:none;position:sticky;top:0;z-index:39}
+@media(max-width:1023px){
+  .viewtabs{display:flex;gap:5px;padding:8px 12px;background:rgba(14,2,7,.92);border-bottom:1px solid rgba(255,90,112,.16);
+    backdrop-filter:blur(10px);overflow-x:auto}
+  .viewtabs button{flex:1 0 auto;font-family:'IBM Plex Mono';font-size:11px;padding:8px 12px;border-radius:9px;cursor:pointer;color:var(--mut);
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);white-space:nowrap;min-height:38px}
+  .viewtabs button.on{color:var(--ink);border-color:var(--blood);background:rgba(255,46,77,.22);box-shadow:0 0 12px rgba(255,46,77,.35)}
+  main{padding:10px;gap:10px}
+  body[data-mview="board"] .mappanel,body[data-mview="board"] .side,
+  body[data-mview="map"] .boardpanel,body[data-mview="map"] .side,
+  body[data-mview="side"] .boardpanel,body[data-mview="side"] .mappanel{display:none}
+  .side{max-height:none;position:static}
+  .field .f-sub{display:none}
+  .board{width:100%;max-height:none}
+  .tagline{display:none}
+}
+
+.ov{position:fixed;inset:0;z-index:100;background:rgba(8,1,4,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  display:flex;align-items:center;justify-content:center;padding:14px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0}}
+.ov.hidden{display:none}
+.ov.solid{backdrop-filter:none;-webkit-backdrop-filter:none;
+  background:radial-gradient(90% 70% at 18% 8%,rgba(168,15,43,.42),transparent 62%),
+             radial-gradient(80% 60% at 84% 92%,rgba(255,46,77,.16),transparent 60%),
+             linear-gradient(160deg,#150309,#0a0205 60%,#12020700),#0c0308}
+#ov2{z-index:120}
+.modal{width:min(720px,97vw);max-height:93dvh;overflow-y:auto;border-radius:20px;
+  background:linear-gradient(165deg,rgba(52,6,18,.97),rgba(16,2,7,.98));
+  border:1px solid rgba(255,90,112,.35);box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 70px rgba(168,15,43,.3),inset 0 1px 0 rgba(255,255,255,.12);
+  animation:popIn .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes popIn{from{opacity:0;transform:translateY(26px) scale(.96)}}
+.m-head{padding:15px 20px 12px;border-bottom:1px solid rgba(255,90,112,.2);display:flex;align-items:center;gap:12px;
+  background:linear-gradient(120deg,rgba(255,46,77,.16),transparent)}
+.m-head .ico{font-size:28px;filter:drop-shadow(0 0 10px rgba(255,46,77,.5));flex:none}
+.m-head h2{font-family:'Unbounded';font-weight:700;font-size:clamp(14px,2.3vw,20px);line-height:1.2}
+.m-head .sec{font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;margin-top:3px;color:var(--mut)}
+.m-head .geo{font-family:'IBM Plex Mono';font-size:10px;color:#ffb9c4;margin-top:3px}
+.m-body{padding:16px 20px;font-size:14px;line-height:1.55}
+.m-body p{margin-bottom:9px}
+.opts{display:flex;flex-direction:column;gap:10px;margin-top:13px}
+.opt{text-align:left;font-family:'Space Grotesk';color:var(--ink);cursor:pointer;padding:12px 14px;border-radius:13px;
+  border:1px solid rgba(255,255,255,.16);background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(255,46,77,.05));
+  transition:.18s;display:flex;flex-direction:column;gap:7px;min-height:44px;width:100%}
+.opt:hover:not(:disabled){border-color:var(--blood);background:linear-gradient(150deg,rgba(255,60,88,.16),rgba(255,46,77,.08));transform:translateY(-2px);box-shadow:0 8px 22px rgba(160,10,40,.4)}
+.opt:disabled{opacity:.38;cursor:not-allowed}
+.opt .o-t{font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opt .o-d{font-size:12.5px;color:var(--mut);line-height:1.45}
+.opt.sec{border-color:rgba(199,139,255,.4);background:linear-gradient(150deg,rgba(199,139,255,.09),rgba(255,46,77,.04))}
+.opt.fair{border-color:rgba(90,212,137,.4);background:linear-gradient(150deg,rgba(90,212,137,.1),rgba(255,46,77,.03))}
+.tagpill{font-family:'IBM Plex Mono';font-size:9px;letter-spacing:.16em;padding:2px 7px;border-radius:5px;font-weight:700}
+.tagpill.fair{background:var(--good);color:#04160c}
+.tagpill.bad{background:var(--bad);color:#1c0206}
+.tagpill.sec{background:var(--vio);color:#150322}
+.fxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:5px;margin-top:2px}
+.fxc{display:flex;flex-direction:column;gap:1px;padding:5px 7px;border-radius:8px;border:1px solid;background:rgba(0,0,0,.3)}
+.fxc .k{font-family:'IBM Plex Mono';font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;display:flex;align-items:center;gap:3px}
+.fxc .v{font-family:'IBM Plex Mono';font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.fxc.good{border-color:rgba(90,212,137,.45);color:var(--good);box-shadow:inset 0 0 12px rgba(90,212,137,.1)}
+.fxc.bad{border-color:rgba(255,89,100,.5);color:#ff8090;box-shadow:inset 0 0 12px rgba(255,46,77,.12)}
+.fxc.warn{border-color:rgba(240,180,76,.45);color:var(--gold);box-shadow:inset 0 0 12px rgba(240,180,76,.1)}
+.netline{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.14);line-height:1.6}
+.netline b.g{color:var(--good)}.netline b.r{color:#ff8090}
+.real{margin-top:13px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(240,180,76,.4);background:rgba(240,180,76,.06);
+  font-size:12px;color:#f4d49a;line-height:1.5;display:flex;gap:8px;align-items:flex-start}
+.real .rico{flex:none;font-size:14px}
+.quelle{margin-top:8px;font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut);line-height:1.5;padding:8px 11px;border-radius:9px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.08)}
+.quelle b{color:var(--gold);letter-spacing:.14em;font-size:9px;text-transform:uppercase;display:block;margin-bottom:3px}
+.quelle a{color:var(--vio);word-break:break-all}
+.m-foot{padding:13px 20px 18px;display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+.headline{font-family:'Unbounded';font-weight:700;font-size:clamp(15px,2.5vw,23px);color:var(--blood);text-transform:uppercase;line-height:1.3;
+  border-left:4px solid var(--blood);padding-left:13px;margin:8px 0;text-shadow:0 0 20px rgba(255,46,77,.5)}
+.afb-tag{display:inline-block;font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.26em;color:#14030a;background:var(--gold);padding:4px 9px;border-radius:6px;font-weight:700}
+.afb-q{font-size:14.5px;line-height:1.6;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}
+.afb-block{border:1px solid rgba(255,255,255,.13);border-radius:13px;padding:11px 12px;margin-bottom:10px;background:rgba(0,0,0,.22)}
+.afb-block .lv{display:flex;align-items:center;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+.afb-block .lv b{font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.18em;padding:3px 8px;border-radius:6px;font-weight:700}
+.lv1 b{background:rgba(90,212,137,.22);color:var(--good);border:1px solid rgba(90,212,137,.4)}
+.lv2 b{background:rgba(240,180,76,.2);color:var(--gold);border:1px solid rgba(240,180,76,.4)}
+.lv3 b{background:rgba(255,46,77,.22);color:#ff8090;border:1px solid rgba(255,46,77,.45)}
+.afb-block .lv span{font-family:'IBM Plex Mono';font-size:9.5px;color:var(--dim);letter-spacing:.08em}
+.dec-log{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.timer{font-family:'IBM Plex Mono';font-size:20px;color:var(--gold);letter-spacing:.1em}
+.qsrc{list-style:none;display:flex;flex-direction:column;gap:9px}
+.qsrc li{font-size:12.5px;line-height:1.5;padding:9px 11px;border-radius:10px;background:rgba(0,0,0,.3);border-left:3px solid var(--gold)}
+.qsrc li b{color:var(--gold);font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.14em;display:block;margin-bottom:3px}
+.qsrc li a{word-break:break-all;font-size:11px}
+
+.setup{width:min(820px,97vw);max-height:95dvh;overflow-y:auto}
+.setup .s-inner{padding:22px 24px 26px}
+.setup h1{font-family:'Unbounded';font-weight:900;font-size:clamp(26px,5vw,48px);letter-spacing:.02em;line-height:1.05}
+.setup h1 b{color:var(--blood);text-shadow:0 0 30px rgba(255,46,77,.6)}
+.leit{font-family:'IBM Plex Mono';font-size:clamp(10px,1.4vw,13px);letter-spacing:.18em;color:#ff9aa8;text-transform:uppercase;margin:10px 0 4px;display:inline-flex;align-items:center;gap:7px}
+.intro{color:var(--mut);font-size:13.5px;line-height:1.6;max-width:64ch;margin-top:9px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 12px}
+.seg button{font-family:'IBM Plex Mono';font-size:12.5px;padding:9px 14px;border-radius:10px;cursor:pointer;color:var(--mut);
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);transition:.15s;min-height:40px}
+.seg button.on{color:var(--ink);border-color:var(--blood);background:rgba(255,46,77,.2);box-shadow:0 0 14px rgba(255,46,77,.35)}
+.slabel{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.24em;color:var(--mut);text-transform:uppercase;margin-top:15px}
+.prow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.prow input,.prow select{font-family:'Space Grotesk';font-size:13.5px;color:var(--ink);padding:10px 11px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(10,2,5,.7);outline:none;min-height:44px;width:100%}
+.prow input:focus,.prow select:focus{border-color:var(--blood)}
+.prow select option{background:#1a0409}
+.facts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.fact-chip{font-family:'IBM Plex Mono';font-size:10px;color:#f4d49a;border:1px solid rgba(240,180,76,.3);border-radius:99px;padding:5px 11px;background:rgba(240,180,76,.05)}
+.rulesbox{margin-top:12px;font-size:13px;color:var(--mut);line-height:1.65;display:none}
+.rulesbox.open{display:block;animation:tickIn .3s ease}
+.rulesbox b{color:var(--ink)}
+.rulesbox ul{padding-left:17px;margin:6px 0}
+.credit{font-family:'IBM Plex Mono';font-size:10px;color:var(--dim);letter-spacing:.06em;margin-top:16px;padding:9px 11px;border-radius:9px;border:1px dashed rgba(255,255,255,.16);line-height:1.6}
+
+.eval-row{display:grid;grid-template-columns:46px 1fr;gap:11px;padding:13px;border-radius:14px;margin-bottom:10px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.eval-row.win{border-color:var(--gold);background:linear-gradient(140deg,rgba(240,180,76,.12),rgba(255,46,77,.05));box-shadow:0 0 34px rgba(240,180,76,.18)}
+.eval-row .rank{font-family:'Unbounded';font-weight:900;font-size:24px;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.eval-row.win .rank{color:var(--gold);text-shadow:0 0 18px rgba(240,180,76,.6)}
+.eval-row h4{font-size:15.5px}
+.eval-row .title{font-family:'IBM Plex Mono';font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#ff9aa8;margin:2px 0 8px}
+.scoregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:7px;font-family:'IBM Plex Mono';font-size:10.5px}
+.scoregrid div{padding:6px 8px;border-radius:9px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+.scoregrid .lbl2{color:var(--dim);font-size:8px;letter-spacing:.12em;display:block;margin-bottom:2px}
+.blutline{margin-top:8px;font-size:12.5px;color:#ff9aa8;font-weight:700}
+.kundenurteil{margin-top:5px;font-size:12px;color:var(--mut);font-style:italic}
+footer{position:relative;z-index:5;text-align:center;padding:16px 18px 8px;font-family:'IBM Plex Mono';font-size:10px;color:var(--dim);letter-spacing:.05em;line-height:1.7}
+@media(max-width:640px){.prow{grid-template-columns:1fr}.head-right{width:100%;justify-content:flex-end}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body>
-<div id="hud">
-  <div id="crosshair"></div>
-  <div id="stats">
-    FPS: <b id="fps">0</b><br>
-    Chunks: <b id="chunks">0</b><br>
-    Pos: <b id="pos">0, 0</b>
+<body data-mview="board">
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="noise"></div><div class="vignette"></div>
+
+<header>
+  <div class="logo"><h1>SMART<b>O</b>POLY <span class="drop">🩸</span></h1></div>
+  <div class="tagline">Die Reise eines Handys · 28 Stationen · 21 Länder</div>
+  <div class="head-right">
+    <span class="roundchip" id="roundChip"><i data-lucide="calendar"></i>Runde –/–</span>
+    <button class="iconbtn" title="Regelwerk (R)" onclick="showRules()"><i data-lucide="scroll-text"></i></button>
+    <button class="iconbtn" title="Quellen & Fakten (Q)" onclick="showQuellen()"><i data-lucide="book-open"></i></button>
+    <button class="iconbtn" title="Hilfe: Was muss ich tun? (H)" onclick="showHelp()"><i data-lucide="circle-help"></i></button>
+    <button class="iconbtn" title="Neu starten" onclick="if(confirm('Smartopoly wirklich neu starten?'))location.reload()"><i data-lucide="rotate-ccw"></i></button>
+    <div class="ticker" id="ticker"><span>🗞 WILLKOMMEN BEI SMARTOPOLY – der Markt beobachtet jede Entscheidung …</span></div>
   </div>
-  <div id="hpbar">♥ HP: <span id="hp">100</span></div>
-  <div id="ammo">⬢ AMMO: <span id="ammoN">∞</span></div>
-  <div id="msg">
-    🪐 <b>ALIEN PLANET</b><br>
-    Unendlicher fremder Planet - entdecke!
-    <small>WASD = Bewegen · Maus = Umsehen · Linksklick = Schießen · Shift = Sprint · ESC = Pause</small>
-    <small><i>Klicke zum Starten (man kann nicht sterben)</i></small>
+</header>
+
+<nav class="viewtabs" id="viewTabs">
+  <button class="on" data-v="board" onclick="setView('board')">🎲 Spielbrett</button>
+  <button data-v="map" onclick="setView('map')">🗺️ Lieferketten-Karte</button>
+  <button data-v="side" onclick="setView('side')">🏢 Konzerne & Log</button>
+</nav>
+
+<main>
+  <section class="panel boardpanel">
+    <h3><i data-lucide="map"></i>Spielbrett · 4 Straßen der Lieferkette<span class="hint">Feld antippen = Info & Quelle</span></h3>
+    <div class="board" id="board">
+      <div class="hub">
+        <div class="hub-q"><span>WIE VIEL</span><em>BLUT</em><span>KLEBT AN DEINEM</span><em>SMARTPHONE?</em></div>
+        <div class="turnchip" id="turnChip"><i data-lucide="loader"></i>Setup …</div>
+        <div class="hub-blood" id="hubBlood">🩸 Blutwert: 0</div>
+        <div class="hub-stats" id="hubStats"></div>
+        <div class="journey" id="journey"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel mappanel">
+    <h3><i data-lucide="globe"></i>Lieferketten-Karte<span class="hint">Marker antippen</span></h3>
+    <div class="mapwrap"><svg id="map" viewBox="0 0 720 300" role="img" aria-label="Weltkarte der Lieferkette"></svg></div>
+    <div class="maplegend">
+      <span><i class="dotmark" style="background:#f0b44c"></i>Entwicklung</span>
+      <span><i class="dotmark" style="background:#ff5964"></i>Abbau</span>
+      <span><i class="dotmark" style="background:#ff8a4a"></i>Produktion</span>
+      <span><i class="dotmark" style="background:#5ad489"></i>Verkauf & Recycling</span>
+      <span><i class="dotmark" style="background:#c78bff"></i>Öffentlichkeit</span>
+    </div>
+    <div class="mapinfo" id="mapInfo">🗺️ Tippe einen Marker an, um Land, Stadt, Fakt und Quelle der Station zu sehen.</div>
+    <div class="routelist" id="routeList"></div>
+  </section>
+
+  <aside class="side">
+    <div class="panel">
+      <h3><i data-lucide="line-chart"></i>Markt & Öffentlichkeit</h3>
+      <div class="meter"><div class="lbl"><span>😊 KUNDENSTIMMUNG</span><span id="stimmungVal">60/100</span></div>
+        <div class="bar"><div class="fill green" id="stimmungBar" style="width:60%"></div></div></div>
+      <div class="meter"><div class="lbl"><span>🌍 BLUT-INDEX (alle)</span><span id="blutGesamt">0</span></div>
+        <div class="bar"><div class="fill" id="blutBar" style="width:0%"></div></div></div>
+      <div class="meter"><div class="lbl"><span>🌫️ CO₂-SOLL (alle)</span><span id="co2Gesamt">0 kg</span></div>
+        <div class="bar"><div class="fill" id="co2Bar" style="width:0%;background:linear-gradient(90deg,#7a4a12,#ff8a4a)"></div></div></div>
+      <div class="lbl" style="font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.1em;color:var(--mut)">RUNDE</div>
+      <div class="rounddots" id="roundDots"></div>
+    </div>
+    <div class="panel"><h3><i data-lucide="building-2"></i>Konzerne</h3><div id="players"></div></div>
+    <div class="panel"><h3><i data-lucide="scroll"></i>Logbuch</h3><ul id="log"></ul></div>
+  </aside>
+</main>
+
+<footer>
+  SMARTOPOLY · Lernspiel zur globalen Lieferkette eines Smartphones · AFB I–III<br>
+  <b style="color:var(--mut)">In VS Code bearbeitet. Mit KI bearbeitet (WICHTIG: nicht erstellt).</b><br>
+  Alle Fakten mit Quellenangabe · <a href="#" onclick="showQuellen();return false" style="color:var(--gold)">Quellenverzeichnis öffnen</a>
+</footer>
+
+<div class="dock" id="dock">
+  <div class="dock-in">
+    <div class="dock-who">
+      <span class="av" id="dockAv">📱</span>
+      <div><div class="nm" id="dockName">–</div><div class="sub" id="dockSub">–</div></div>
+    </div>
+    <div class="steps">
+      <div class="step" id="st1"><b>1</b><span>WÜRFELN</span></div>
+      <div class="step" id="st2"><b>2</b><span>ENTSCHEIDEN</span></div>
+      <div class="step" id="st3"><b>3</b><span>ZUG BEENDEN</span></div>
+    </div>
+    <div class="dock-act">
+      <div class="dice" id="dice">🎲</div>
+      <button class="btn big" id="rollBtn" onclick="rollDice()" disabled><i data-lucide="dice-5"></i>WÜRFELN</button>
+      <button class="btn ghost" id="endBtn" onclick="endTurn()" disabled>Zug beenden<i data-lucide="chevron-right"></i></button>
+    </div>
+    <div class="dock-note" id="dockNote" aria-live="polite">Bereit – bitte erst das Spiel starten.</div>
   </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
-  }
+<div class="ov hidden" id="ov"><div class="modal" id="modalBox"></div></div>
+<div class="ov solid hidden" id="ov2"><div class="modal" id="infoBox"></div></div>
+<div class="ov solid" id="setupOv"></div>
+
+<script>
+'use strict';
+/* ============================================================ UTIL */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const r3=v=>Math.round(v*1000)/1000;
+const de=v=>String(v).replace('.',',');
+/* FIX #2: saubere Formatierer statt fxr(String) */
+const sgn=v=>v>0?'+':v<0?'−':'±';
+const fxr=(v,u)=>sgn(v)+Math.abs(v)+(u?' '+u:'');
+const mio=v=>sgn(v)+de(Math.abs(v).toFixed(2))+' Mio €';
+const kg=v=>sgn(v)+Math.abs(v)+' kg';
+function fmtU(v){
+  if(Math.abs(v)>=1)return de(v.toFixed(2))+' Mio €';
+  return Math.round(v*1000).toLocaleString('de-DE')+' k€';
 }
-</script>
+const renderIcons=()=>{if(window.lucide)lucide.createIcons({attrs:{stroke:"currentColor"}});};
+setTimeout(renderIcons,60);
 
-<script type="module">
-import * as THREE from 'three';
-
-// =========================================================
-//  SIMPLEX NOISE (kompakt, 2D)
-// =========================================================
-const Simplex = (() => {
-  const F2 = 0.5*(Math.sqrt(3)-1), G2 = (3-Math.sqrt(3))/6;
-  const grad = [[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
-  const perm = new Uint8Array(512);
-  const p = new Uint8Array(256);
-  for (let i=0;i<256;i++) p[i]=i;
-  for (let i=255;i>0;i--){ const j=(Math.random()*(i+1))|0; [p[i],p[j]]=[p[j],p[i]]; }
-  for (let i=0;i<512;i++) perm[i]=p[i&255];
-  function noise2D(x,y){
-    const s=(x+y)*F2, i=Math.floor(x+s), j=Math.floor(y+s);
-    const t=(i+j)*G2, x0=x-(i-t), y0=y-(j-t);
-    const i1=x0>y0?1:0, j1=x0>y0?0:1;
-    const x1=x0-i1+G2, y1=y0-j1+G2;
-    const x2=x0-1+2*G2, y2=y0-1+2*G2;
-    const ii=i&255, jj=j&255;
-    const g0=grad[perm[ii+perm[jj]]%8];
-    const g1=grad[perm[ii+i1+perm[jj+j1]]%8];
-    const g2=grad[perm[ii+1+perm[jj+1]]%8];
-    let n0=0,n1=0,n2=0;
-    let t0=0.5-x0*x0-y0*y0; if(t0>0){t0*=t0;n0=t0*t0*(g0[0]*x0+g0[1]*y0);}
-    let t1=0.5-x1*x1-y1*y1; if(t1>0){t1*=t1;n1=t1*t1*(g1[0]*x1+g1[1]*y1);}
-    let t2=0.5-x2*x2-y2*y2; if(t2>0){t2*=t2;n2=t2*t2*(g2[0]*x2+g2[1]*y2);}
-    return 70*(n0+n1+n2);
-  }
-  function fbm(x,y,oct=4){
-    let v=0,a=1,f=1,sum=0;
-    for(let i=0;i<oct;i++){ v+=a*noise2D(x*f,y*f); sum+=a; a*=0.5; f*=2; }
-    return v/sum;
-  }
-  return { noise2D, fbm };
-})();
-
-// =========================================================
-//  RENDERER / SZENE
-// =========================================================
-const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
-document.body.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0420);
-scene.fog = new THREE.FogExp2(0x1a0840, 0.012);
-
-const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 500);
-camera.position.set(0, 20, 0);
-
-// =========================================================
-//  HIMMEL (Shader) — fremder Planet mit 2 Sonnen
-// =========================================================
-const skyGeo = new THREE.SphereGeometry(400, 32, 16);
-const skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  uniforms: { uTime: { value: 0 } },
-  vertexShader: `varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `
-    varying vec3 vPos;
-    uniform float uTime;
-    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-    void main(){
-      vec3 d = normalize(vPos);
-      float y = d.y*0.5+0.5;
-      vec3 col = mix(vec3(0.25,0.05,0.35), vec3(0.02,0.0,0.1), y);
-      col += vec3(0.1,0.4,0.5) * pow(max(y,0.0), 3.0) * 0.6;
-      // Sterne
-      vec2 uv = vec2(atan(d.z,d.x), asin(d.y));
-      float s = hash(floor(uv*200.0));
-      col += step(0.995, s) * vec3(1.0);
-      // 2 Sonnen
-      vec3 sun1 = normalize(vec3(0.6,0.3,0.4));
-      vec3 sun2 = normalize(vec3(-0.5,0.2,-0.6));
-      float s1 = pow(max(dot(d,sun1),0.0), 120.0);
-      float s2 = pow(max(dot(d,sun2),0.0), 80.0);
-      col += vec3(1.0,0.5,0.3) * s1 * 2.0 + vec3(0.4,0.9,1.0) * s2 * 1.5;
-      gl_FragColor = vec4(col,1.0);
-    }`
-});
-scene.add(new THREE.Mesh(skyGeo, skyMat));
-
-// =========================================================
-//  LICHT
-// =========================================================
-scene.add(new THREE.AmbientLight(0x443366, 0.6));
-const sunLight = new THREE.DirectionalLight(0xffaa66, 1.2);
-sunLight.position.set(60, 80, 40);
-scene.add(sunLight);
-const moonLight = new THREE.DirectionalLight(0x66ccff, 0.4);
-moonLight.position.set(-50, 60, -60);
-scene.add(moonLight);
-
-// =========================================================
-//  CHUNK SYSTEM — unendliche Welt
-// =========================================================
-const CHUNK_SIZE = 32;
-const CHUNK_RES = 32;
-const RENDER_DIST = 5;
-const chunks = new Map();
-
-function chunkKey(cx,cz){ return cx+','+cz; }
-
-function getHeight(wx,wz){
-  const n1 = Simplex.fbm(wx*0.01, wz*0.01, 5);
-  const n2 = Simplex.fbm(wx*0.05+100, wz*0.05+100, 3);
-  return n1*18 + n2*4;
+/* ============================================================ QUELLEN */
+const QUELLEN=[
+ {k:'Amnesty 2016',t:'Amnesty International / Afrewatch (2016): „This is what we die for". Human rights abuses in the Democratic Republic of the Congo power the global trade in cobalt. Dok. AFR 62/3183/2016, London.',u:'https://www.amnesty.org/en/documents/afr62/3183/2016/en/'},
+ {k:'AfDB 2021',t:'African Development Bank (2021): Critical Mineral Insights 3 – Cobalt. Die DR Kongo hält rund 70 % des weltweiten Kobalt-Angebots.',u:'https://www.afdb.org/sites/default/files/documents/publications/cobalt_factsheet_final_nov_21.pdf'},
+ {k:'IEA 2025',t:'Internationale Energieagentur (2025): Global Critical Minerals Outlook 2025. China hält 70–75 % der Kobalt- und Lithium-Raffination, über 90 % bei Seltenen Erden.',u:'https://www.iea.org/reports/global-critical-minerals-outlook-2025'},
+ {k:'UN-Experten 2024',t:'UN Security Council, Group of Experts on the DRC (2024/2025): Final reports; sowie Global Witness (2025): „Who buys Rwanda’s smuggled coltan?" – seit April 2024 über 120 t Coltan/Monat aus Rubaya geschmuggelt.',u:'https://globalwitness.org/en/campaigns/transition-minerals/who-buys-rwandas-smuggled-coltan-the-global-journey-of-conflict-coltan-from-drc-to-the-worlds-electronics/'},
+ {k:'Wetlands 2023',t:'Wetlands International (2023): The water impacts of lithium extraction – rund 2 Mio. Liter Wasser verdunsten pro Tonne Lithium in Verdunstungsbecken.',u:'https://europe.wetlands.org/blog/world-water-day-the-water-impacts-of-lithium-extraction/'},
+ {k:'Vera 2023',t:'Vera, M. L. et al. (2023): Environmental impact of direct lithium extraction from brines. Nature Reviews Earth & Environment 4, 325–335.',u:'https://www.nature.com/articles/s43017-022-00387-5'},
+ {k:'Mighty Earth 2024',t:'Mighty Earth (2024): From Forests to Electric Vehicles – Nickelbergbau in Indonesien (Sulawesi, Halmahera); sowie IUCN NL (2024): Entwaldungsraten rund um Nickel-Verarbeitung verdoppelt.',u:'https://mightyearth.org/article/from-forests-to-electric-vehicles/'},
+ {k:'USGS 2025',t:'USGS Mineral Commodity Summaries (2025) via Statistiken-aktuell.de: China förderte rund 69 % der weltweiten Seltenen Erden; über 85 % der Weiterverarbeitung (ZDFheute/DERA 2025).',u:'https://www.zdfheute.de/wirtschaft/seltene-erden-unabhaengigkeit-china-100.html'},
+ {k:'CLW 2023/25',t:'China Labor Watch (2023, 2025): Labor Conditions in China’s Consumer Electronics Sector bzw. Bericht zur iPhone-Fertigung – 60–75-Stunden-Wochen, teils über 250 Arbeitsstunden/Monat, Überstunden bis 97 h in der Hochsaison (Pegatron, via Business & Human Rights Resource Centre).',u:'https://chinalaborwatch.org/labor-conditions-in-chinas-consumer-electronics-sector/'},
+ {k:'Ericsson LCA',t:'Ericsson (2023): Life cycle environmental impacts of a smartphone – 57 kg CO₂-eq über drei Jahre Nutzung. Fairphone (2024): LCA Fairphone 5 – 42,1 kg CO₂-eq, davon 32,7 kg aus der Herstellung.',u:'https://www.ericsson.com/en/reports-and-papers/research-papers/life-cycle-assessment-of-a-smartphone'},
+ {k:'VO 2023/1670',t:'Durchführungsverordnung (EU) 2023/1670 der Kommission vom 16. Juni 2023 – Ökodesign-Anforderungen an Smartphones: Ersatzteile 7 Jahre verfügbar, Sicherheitsupdates 5 Jahre, Reparierbarkeitsanforderungen; gilt seit 20. Juni 2025 (inkl. EU-Energielabel).',u:'https://eur-lex.europa.eu/eli/reg/2023/1670/oj/eng'},
+ {k:'RL 2024/1799',t:'Richtlinie (EU) 2024/1799 vom 13. Juni 2024 über gemeinsame Vorschriften zur Förderung der Reparatur von Waren („Recht auf Reparatur"), in Kraft seit 30. Juli 2024, Umsetzung in nationales Recht bis 31. Juli 2026.',u:'https://eur-lex.europa.eu/eli/dir/2024/1799/oj/eng'},
+ {k:'Bitkom 2025/26',t:'Bitkom Research (2025/2026): 195 Mio. Alt-Handys in deutschen Haushalten (2025), 167 Mio. (2026); 86 % bewahren mindestens ein ungenutztes Gerät auf.',u:'https://www.bitkom.org/Presse/Presseinformation/Deutsche-horten-195-Millionen-Alt-Handys-Zahl-sinkt'},
+ {k:'GEM 2024',t:'UNITAR / ITU (2024): Global E-waste Monitor 2024 – Rekord von 62 Mio. t Elektroschrott im Jahr 2022 (+82 % seit 2010), nur 22,3 % dokumentiert gesammelt und recycelt; Prognose 82 Mio. t bis 2030.',u:'https://ewastemonitor.info/the-global-e-waste-monitor-2024/'},
+ {k:'EEA 2025',t:'Europäische Umweltagentur (2025): WEEE-Sammelquote in der EU 2024 bei 39 % – Ziel der Richtlinie 2012/19/EU (Art. 7) sind 65 %.',u:'https://www.eea.europa.eu/en/european-zero-pollution-dashboards/indicators/waste-electrical-and-electronic-equipment-weee-collection-rate-indicator'},
+ {k:'IPEN/BAN 2019',t:'IPEN & Basel Action Network (2019): Weak Controls – European E-waste Poisons Africa’s Food Chain. In Eiern von der Deponie Agbogbloshie (Accra, Ghana) wurde die zweithöchste je gemessene Dioxin-Konzentration festgestellt.',u:'https://ipen.org/publication/weak-controls/'},
+ {k:'UNEP/UNDP',t:'UNEP / UNDP: Eine Tonne alter Mobiltelefone enthält rund 300–350 g Gold – bis zu 100-mal mehr als eine Tonne Golderz.',u:'https://www.undp.org/blog/there-more-gold-tonne-phones-tonne-gold-ore'},
+ {k:'Luftfracht',t:'Climate Action Accelerator / ICCT: Luftfracht ≈ 1.054 g CO₂ pro Tonnenkilometer, Seefracht ≈ 10–15 g – Faktor ca. 50–100.',u:'https://climateactionaccelerator.org/solutions/sea_freight/'},
+ {k:'Refurbished',t:'Öko-Institut-basierte Auswertung via everphone (2024): Refurbishing spart rund 58 kg CO₂ pro Smartphone; Restart Project: durchschnittlich 55 kg CO₂ allein durch die Herstellung.',u:'https://everphone.com/en/blog/smartphones-refurbishing-carbon-dioxide'}
+];
+function qText(k){const q=QUELLEN.find(x=>x.k===k);return q?q.t:'';}
+function qURL(k){const q=QUELLEN.find(x=>x.k===k);return q?q.u:'#';}
+function quelle(k){
+  if(!k)return '';
+  return `<div class="quelle"><b>Quelle</b>${qText(k)}<br><a href="${qURL(k)}" target="_blank" rel="noopener">${qURL(k)}</a></div>`;
+}
+function showQuellen(){
+  openInfo(`<div class="m-head"><div class="ico">📚</div><div><h2>QUELLEN & FAKTEN</h2><div class="sec">Alle Zahlen im Spiel sind belegt</div></div></div>
+  <div class="m-body"><p style="color:var(--mut);font-size:12.5px">Jedes Projekt- und Ereignisfeld zeigt unten die passende Quelle. Hier das vollständige Verzeichnis (Zugriff: ${new Date().toLocaleDateString('de-DE')}).</p>
+  <ul class="qsrc">${QUELLEN.map(q=>`<li><b>${q.k}</b>${q.t}<br><a href="${q.u}" target="_blank" rel="noopener">${q.u}</a></li>`).join('')}</ul>
+  <div class="credit"><b style="color:var(--mut)">Hinweis zur Bearbeitung:</b> In VS Code bearbeitet. Mit KI bearbeitet (WICHTIG: nicht erstellt). Alle Sachaussagen wurden gegen die oben genannten Quellen geprüft.</div></div>
+  <div class="m-foot"><button class="btn" onclick="closeInfo()"><i data-lucide="check"></i>Schließen</button></div>`);
 }
 
-function createChunk(cx,cz){
-  const geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, CHUNK_RES, CHUNK_RES);
-  geo.rotateX(-Math.PI/2);
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count*3);
-  for (let i=0;i<pos.count;i++){
-    const x = pos.getX(i) + cx*CHUNK_SIZE;
-    const z = pos.getZ(i) + cz*CHUNK_SIZE;
-    const h = getHeight(x,z);
-    pos.setY(i, h);
-    // Alien-Farbpalette: lila/teal/grün je nach Höhe
-    const t = (h+20)/40;
-    let r,g,b;
-    if (t<0.3){ r=0.1; g=0.2+t; b=0.4; }
-    else if (t<0.6){ r=0.3+t*0.4; g=0.1; b=0.5-t*0.3; }
-    else { r=0.6+t*0.3; g=0.4; b=0.2; }
-    colors[i*3]=r; colors[i*3+1]=g; colors[i*3+2]=b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors,3));
-  geo.computeVertexNormals();
+/* ============================================================ DATEN */
+const AV=['📱','🔋','📡','💾','🛰️','🤖'];
+const VISIONS=[
+ {id:'fair',name:'Fair-Pionier:in',icon:'🌱',rep:55,um:0.50,desc:'+3 REP bei jeder fairen Entscheidung. Startkapital knapp.'},
+ {id:'turbo',name:'Turbo-Konzern',icon:'🚀',rep:45,um:0.60,desc:'+0,05 Mio € an jedem Launch-Day – Ausbeutung kostet 3 REP extra.'},
+ {id:'schatten',name:'Schatten-Manager:in',icon:'🕶️',rep:50,um:0.45,desc:'Heimliches fliegt seltener auf (−15 % Risiko) – Entdeckungsstrafe +10 REP.'},
+ {id:'green',name:'Green-Tech-Studio',icon:'♻️',rep:50,um:0.45,desc:'+1 REP je 15 kg CO₂ unter Soll. Projekte kosten +2 REP.'}
+];
+const SECTORS={
+ start:{n:'Markt',c:'#ff2e4d'}, ent:{n:'Entwicklung',c:'#f0b44c'}, abb:{n:'Abbau',c:'#ff5964'},
+ pro:{n:'Produktion',c:'#ff8a4a'}, ver:{n:'Verkauf & Recycling',c:'#5ad489'}, sp:{n:'Öffentlichkeit',c:'#c78bff'}
+};
+const STRASSE=[
+ {sec:'ent',short:'ENTWICKLUNG',ic:'🛠️',c:'#f0b44c'},
+ {sec:'abb',short:'ABBAU',ic:'⛏️',c:'#ff5964'},
+ {sec:'pro',short:'PRODUKTION',ic:'🏭',c:'#ff8a4a'},
+ {sec:'ver',short:'VERKAUF & RECYCLING',ic:'♻️',c:'#5ad489'}
+];
+const POS=[[8,8],[7,8],[6,8],[5,8],[4,8],[3,8],[2,8],[1,8],
+           [1,7],[1,6],[1,5],[1,4],[1,3],[1,2],
+           [1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],
+           [8,2],[8,3],[8,4],[8,5],[8,6],[8,7]];
 
-  const mat = new THREE.MeshStandardMaterial({
-    vertexColors:true, roughness:0.85, metalness:0.1, flatShading:false
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(cx*CHUNK_SIZE, 0, cz*CHUNK_SIZE);
-  mesh.receiveShadow = true;
-  scene.add(mesh);
+const F=[
+{t:'corner',kind:'launch',sec:'start',icon:'🚀',name:'LAUNCH-DAY',sub:'Marktstart · Einkommen',land:'🌍 Weltmarkt',ort:'Global',geo:null},
+{t:'projekt',sec:'ent',icon:'🛠️',name:'Design-Studio',sub:'Reparierbarkeit',land:'🇩🇪 Deutschland',ort:'München',geo:[53.22,27.93],cost:8,
+ real:'Seit dem 20. Juni 2025 gilt die EU-Ökodesign-Verordnung: Ersatzteile müssen 7 Jahre verfügbar sein, Sicherheitsupdates 5 Jahre – und ein Reparierbarkeitsindex steht auf dem Energielabel.',src:'VO 2023/1670',
+ opts:[
+  {l:'Modular & schraubbar',d:'Akku und Display mit Standard-Schrauben. Reparierbar, langlebig, treue Kundschaft – aber weniger Marge.',rep:10,umR:0.05,umNow:-0.05,co2:-12,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Verklebt & versiegelt',d:'Neukauf statt Reparatur. Die Kasse klingelt, die Schublade wächst.',rep:-8,umR:0.18,umNow:0.06,co2:18,mr:-2,blut:1,fair:0,tag:'obsoleszenz'}]},
+{t:'projekt',sec:'ent',icon:'🔄',name:'Update-Garantie',sub:'Software-Support',land:'🇺🇸 USA',ort:'Cupertino',geo:[16.11,35.13],cost:7,
+ real:'In Deutschland liegen rund 167 Mio. Alt-Handys ungenutzt in Schubladen (2025: 195 Mio.). 86 % der Menschen horten mindestens ein ungenutztes Gerät.',src:'Bitkom 2025/26',
+ opts:[
+  {l:'7 Jahre Updates',d:'Sicherheit bis zum Schluss – kostet Entwicklungsbudget, verlängert aber die Lebensdauer.',rep:8,umR:-0.03,umNow:-0.04,co2:-9,mr:1,blut:0,fair:1,tag:'fair'},
+  {l:'2 Jahre, dann Update-Zwang',d:'Alte Geräte werden künstlich langsam. Neukaufdruck statt Softwarepflege.',rep:-10,umR:0.20,umNow:0.08,co2:15,mr:-2,blut:1,fair:0,tag:'obsoleszenz'}]},
+{t:'projekt',sec:'ent',icon:'🧠',name:'Chip-Entwurf',sub:'Halbleiter-Design',land:'🇹🇼 Taiwan',ort:'Hsinchu',geo:[83.61,43.47],cost:8,
+ real:'Rund 80 % des CO₂-Fußabdrucks eines Smartphones entstehen in der Herstellung – nicht in der Nutzung: 57 kg CO₂e über drei Jahre (Ericsson), beim Fairphone 5 sind es 32,7 von 42,1 kg.',src:'Ericsson LCA',
+ opts:[
+  {l:'Grüne Fertigung',d:'Ökostrom-Fab und Wasserkreislauf. Teurer, aber sauber.',rep:7,umR:-0.02,umNow:-0.03,co2:-15,mr:1,blut:0,fair:1,tag:'fair'},
+  {l:'Maximaler Takt',d:'Volle Leistung aus Kohlestrom-Fabs, Wasser ohne Kreislauf.',rep:-6,umR:0.15,umNow:0.05,co2:22,mr:-1,blut:0,fair:0,tag:'klima'}]},
+{t:'projekt',sec:'ent',icon:'🔋',name:'Akku-Design',sub:'Zellchemie',land:'🇰🇷 Südkorea',ort:'Suwon',geo:[85.28,35.13],cost:8,
+ real:'Rund 70 % des weltweit geförderten Kobalts stammen aus der DR Kongo; China raffiniert 70–75 % davon. In artisanalen Schächten arbeiten auch Kinder.',src:'AfDB 2021',
+ opts:[
+  {l:'Kobalt-reduzierter Akku',d:'Weniger Kobalt, wechselbare Zelle, längere Zyklenfestigkeit.',rep:9,umR:0.02,umNow:-0.05,co2:-8,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Kobalt-maximaler Akku',d:'Höchste Energiedichte zum niedrigsten Preis – fest verklebt.',rep:-7,umR:0.17,umNow:0.06,co2:10,mr:-2,blut:1,fair:0,tag:'abbau'}]},
+{t:'projekt',sec:'ent',icon:'🧲',name:'Display & Magnete',sub:'Seltene Erden',land:'🇯🇵 Japan',ort:'Osaka',geo:[87.64,36.87],cost:7,
+ real:'China förderte 2025 rund 69 % der weltweiten Seltenen Erden und verarbeitet über 85 % weiter. Ein Smartphone enthält rund 30 Metalle.',src:'USGS 2025',
+ opts:[
+  {l:'Recycelte Seltene Erden',d:'Rückgewinnung aus Altgeräten, Liefervertrag mit Urban-Mining-Werk.',rep:8,umR:0.01,umNow:-0.04,co2:-10,mr:1,blut:0,fair:1,tag:'fair'},
+  {l:'Primär-Import ohne Herkunftsnachweis',d:'Billig, aber ohne Audit-Kette bis zur Mine.',rep:-9,umR:0.16,umNow:0.07,co2:14,mr:-2,blut:1,fair:0,tag:'abbau'}]},
+{t:'ereignis',sec:'ent',icon:'🎴',name:'EREIGNIS',sub:'Entwicklung',land:'🇳🇱 Niederlande',ort:'Eindhoven',geo:[51.53,25.73]},
+{t:'ereignis',sec:'start',deck:'global',icon:'🌐',name:'WELTMARKT',sub:'Globales Ereignis',land:'🌍 Global',ort:'Weltbörsen',geo:null},
+{t:'projekt',sec:'abb',icon:'🩸',name:'Kobaltmine',sub:'Artisanaler Abbau',land:'🇨🇩 DR Kongo',ort:'Kolwezi',geo:[57.08,67.13],cost:10,
+ real:'Amnesty International und Afrewatch dokumentierten Kinder in handgegrabenen Schächten, tödliche Einstürze und fehlende Schutzausrüstung im Süden der DR Kongo – dem Land mit rund 70 % der weltweiten Kobalt-Förderung.',src:'Amnesty 2016',
+ opts:[
+  {l:'Konventionell abbauen – öffentlich',d:'Billiges Kobalt, transparente Verträge, alle sehen es.',rep:-25,umR:0.25,umNow:0.10,co2:4,mr:-4,blut:3,fair:0,tag:'abbau'},
+  {l:'Konventionell abbauen – heimlich',d:'Einkauf über Zwischenhändler ohne Namen. Profit jetzt, Aufschub fürs Gewissen.',rep:-5,umR:0.32,umNow:0.12,co2:4,mr:-4,blut:3,fair:0,tag:'heimlich',heim:1,risk:35},
+  {l:'Fair-Mining-Kooperative',d:'Gesicherte Schächte, Mindestlohn, Schule statt Schacht – kleinerer Gewinn.',rep:10,umR:0.08,umNow:-0.06,co2:-5,mr:3,blut:0,fair:1,tag:'fair'}]},
+{t:'projekt',sec:'abb',icon:'⛏️',name:'Coltan-Gebiet',sub:'Tantal-Erz',land:'🇨🇩 DR Kongo',ort:'Rubaya (Kivu)',geo:[58.08,60.87],cost:9,
+ real:'UN-Experten und Global Witness schätzen, dass seit April 2024 mehr als 120 Tonnen Coltan pro Monat aus Rubaya nach Ruanda geschmuggelt wurden – Tantal für die Kondensatoren jedes Smartphones.',src:'UN-Experten 2024',
+ opts:[
+  {l:'Raubbau – öffentlich',d:'Ohne Rücksicht auf Milizen-Kontrolle, aber im Geschäftsbericht.',rep:-18,umR:0.22,umNow:0.08,co2:2,mr:-3,blut:2,fair:0,tag:'abbau'},
+  {l:'Raubbau – heimlich',d:'Konfliktmineralien über Strohmänner und falsche Zertifikate.',rep:-4,umR:0.28,umNow:0.10,co2:2,mr:-3,blut:2,fair:0,tag:'heimlich',heim:1,risk:30},
+  {l:'Zertifizierter Abbau (Audit-Kette)',d:'Audit-Kette bis zur Mine, Bag-Tagging, faire Tagepreise. Langsamer, teurer.',rep:8,umR:0.06,umNow:-0.05,co2:-4,mr:2,blut:0,fair:1,tag:'fair'}]},
+{t:'projekt',sec:'abb',icon:'🏜️',name:'Lithium-Salzsee',sub:'Salar de Atacama',land:'🇨🇱 Chile',ort:'Atacama',geo:[31.06,75.67],cost:8,
+ real:'Für eine Tonne Lithium verdunsten in Verdunstungsbecken bis zu 2 Mio. Liter salzhaltiges Grundwasser – in einer der trockensten Regionen der Erde. Der Salzsee senkt sich inzwischen um 1–2 cm pro Jahr.',src:'Wetlands 2023',
+ opts:[
+  {l:'Verdunstungsbecken',d:'Billigste Technik – aber der Grundwasserspiegel sinkt weiter.',rep:-12,umR:0.20,umNow:0.07,co2:10,mr:-2,blut:1,fair:0,tag:'klima'},
+  {l:'Direktextraktion + Wasserrückführung',d:'Neue Technik, rund 80 % des Wassers geht zurück, Verträge mit Gemeinden.',rep:8,umR:0.04,umNow:-0.05,co2:-6,mr:2,blut:0,fair:1,tag:'fair'}]},
+{t:'projekt',sec:'abb',icon:'🌴',name:'Nickel-Abbau',sub:'Regenwald & Küsten',land:'🇮🇩 Indonesien',ort:'Sulawesi / Halmahera',geo:[83.75,61.67],cost:8,
+ real:'Rund um indonesische Nickel-Verarbeitungsparks haben sich die Entwaldungsraten verdoppelt; Flüsse und Küsten sind durch Schlamm und Schwermetalle belastet, Fischerei-Erträge brechen ein.',src:'Mighty Earth 2024',
+ opts:[
+  {l:'Tagebau ohne Renaturierung',d:'Maximale Tonnage, Rodung bis zur Küste.',rep:-14,umR:0.21,umNow:0.08,co2:20,mr:-2,blut:2,fair:0,tag:'klima'},
+  {l:'Tagebau – heimlich über Subunternehmer',d:'Rodungsflächen laufen unter fremdem Namen.',rep:-4,umR:0.27,umNow:0.10,co2:20,mr:-2,blut:2,fair:0,tag:'heimlich',heim:1,risk:28},
+  {l:'Zertifiziert + Renaturierung',d:'Flächenrückbau, Schutzstreifen, Beteiligung der Dörfer.',rep:9,umR:0.05,umNow:-0.05,co2:-8,mr:2,blut:0,fair:1,tag:'fair'}]},
+{t:'projekt',sec:'abb',icon:'🧪',name:'Seltene-Erden-Mine',sub:'Bayan Obo',land:'🇨🇳 China',ort:'Innere Mongolei',geo:[80.56,32.13],cost:9,
+ real:'China hält rund 69 % der weltweiten Förderung Seltener Erden und über 85 % der Weiterverarbeitung. Rückstände landen in großen Absetzteichen.',src:'USGS 2025',
+ opts:[
+  {l:'Konventionell + Absetzteich',d:'Günstige Trennung, radioaktive Rückstände im Becken.',rep:-15,umR:0.22,umNow:0.08,co2:16,mr:-2,blut:2,fair:0,tag:'klima'},
+  {l:'Einkauf – heimlich umdeklariert',d:'Herkunft wird im Zwischenhandel „gewaschen".',rep:-4,umR:0.28,umNow:0.10,co2:16,mr:-2,blut:2,fair:0,tag:'heimlich',heim:1,risk:32},
+  {l:'Recycling-Quote statt Primärabbau',d:'Rückgewinnung aus Altgeräten, Vertrag mit EU-Recycler.',rep:10,umR:0.06,umNow:-0.06,co2:-14,mr:2,blut:0,fair:1,tag:'fair'}]},
+{t:'ereignis',sec:'abb',icon:'🎴',name:'EREIGNIS',sub:'Abbau',land:'🌍 Global',ort:'Rohstoffmärkte',geo:null},
+{t:'sp',kind:'journalist',sec:'sp',icon:'🗞️',name:'JOURNALIST:IN',sub:'Investigativ-Recherche',land:'🇩🇪 Deutschland',ort:'Frankfurt a. M.',geo:[52.42,26.6]},
+{t:'projekt',sec:'pro',icon:'🏭',name:'Montage-Fabrik',sub:'Endmontage',land:'🇨🇳 China',ort:'Dongguan',geo:[81.58,44.67],cost:9,
+ real:'China Labor Watch dokumentiert in chinesischen Elektronikfabriken 60–75-Stunden-Wochen und teils über 250 Arbeitsstunden im Monat; in der Hochsaison wurden bis zu 97 Überstunden pro Monat gemessen.',src:'CLW 2023/25',
+ opts:[
+  {l:'Faire Schichten + Existenzlohn',d:'Max. 48 h/Woche, freiwillige Überstunden, bezahlter Urlaub.',rep:10,umR:0.06,umNow:-0.05,co2:0,mr:3,blut:0,fair:1,tag:'fair'},
+  {l:'12-Stunden-Schichten – öffentlich',d:'Maximaler Output, jede:r weiß es.',rep:-20,umR:0.28,umNow:0.11,co2:3,mr:-3,blut:2,fair:0,tag:'produktion'},
+  {l:'12-Stunden-Schichten – heimlich',d:'Ausgelagert an Subunternehmer, keine Audits, kein Papier.',rep:-4,umR:0.34,umNow:0.13,co2:3,mr:-3,blut:2,fair:0,tag:'heimlich',heim:1,risk:32}]},
+{t:'projekt',sec:'pro',icon:'🦺',name:'Zulieferer-Audit',sub:'Fabrik-Kontrolle',land:'🇻🇳 Vietnam',ort:'Ho-Chi-Minh-Stadt',geo:[79.64,52.8],cost:6,
+ real:'Unabhängige, unangekündigte Audits sind die Ausnahme; dokumentiert wurden Überstunden, illegal eingesetzte Praktikant:innen und Abzüge vom Grundlohn.',src:'CLW 2023/25',
+ opts:[
+  {l:'Unabhängiges, unangekündigtes Audit',d:'NGOs prüfen ohne Vorwarnung, Bericht wird veröffentlicht.',rep:9,umR:-0.02,umNow:-0.03,co2:0,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Gefälligkeits-Audit',d:'Der Prüfer kennt deinen Weihnachtsbonus – Bericht bleibt intern.',rep:2,umR:0.08,umNow:0.03,co2:0,mr:-1,blut:1,fair:0,tag:'heimlich',heim:1,risk:20}]},
+{t:'projekt',sec:'pro',icon:'🔩',name:'Akku- & Modulfertigung',sub:'Zellmontage',land:'🇮🇳 Indien',ort:'Chennai',geo:[72.31,51.27],cost:8,
+ real:'Rund 80 % der Emissionen eines Smartphones entstehen in der Herstellung. Wer die Lebensdauer von zwei auf vier Jahre verlängert, kann den Fußabdruck deutlich senken.',src:'Ericsson LCA',
+ opts:[
+  {l:'Modulfertigung mit Wechselakku',d:'Akku als Verschleißteil, einzeln tauschbar, lange Versorgung.',rep:8,umR:0.03,umNow:-0.04,co2:-10,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Vollautomatisch & verklebt',d:'Höchste Stückzahl, kein Akkutausch vorgesehen.',rep:-7,umR:0.19,umNow:0.07,co2:12,mr:-1,blut:1,fair:0,tag:'obsoleszenz'}]},
+{t:'projekt',sec:'pro',icon:'🚢',name:'Fracht & Logistik',sub:'Weltweiter Versand',land:'🇸🇬 Singapur',ort:'Hafen & Air-Cargo',geo:[78.83,59.1],cost:7,
+ real:'Luftfracht verursacht rund 1.054 g CO₂ pro Tonnenkilometer, Seefracht etwa 10–15 g – ein Faktor von 50 bis 100.',src:'Luftfracht',
+ opts:[
+  {l:'Bahn & Schiff',d:'Langsamer, aber klimaschonend; 6 Wochen bis in den Laden.',rep:6,umR:0.02,umNow:-0.02,co2:-24,mr:1,blut:0,fair:1,tag:'fair'},
+  {l:'Luftfracht Express',d:'In 48 h weltweit im Regal – zum Preis des Klimas.',rep:-5,umR:0.18,umNow:0.06,co2:28,mr:0,blut:0,fair:0,tag:'klima'}]},
+{t:'projekt',sec:'pro',icon:'📦',name:'Verpackung & Ausschuss',sub:'Materialfluss',land:'🇲🇾 Malaysia',ort:'Penang',geo:[77.86,56.4],cost:6,
+ real:'Eine Tonne alter Mobiltelefone enthält rund 300–350 g Gold – bis zu 100-mal mehr als eine Tonne Golderz. Ausschuss ist deshalb Rohstoff, nicht Müll.',src:'UNEP/UNDP',
+ opts:[
+  {l:'Kreislauf: Ausschuss zurück ins Werk',d:'100 % Altpapier, Produktionsreste gehen in die Rückgewinnung.',rep:8,umR:0.03,umNow:-0.03,co2:-12,mr:1,blut:0,fair:1,tag:'fair'},
+  {l:'Kunststoff-Blister + Ausschuss entsorgen',d:'Billige Verpackung, Reste gehen in die Verbrennung.',rep:-6,umR:0.14,umNow:0.05,co2:14,mr:-1,blut:1,fair:0,tag:'klima'}]},
+{t:'ereignis',sec:'pro',icon:'🎴',name:'EREIGNIS',sub:'Produktion',land:'🌏 Asien',ort:'Fertigungsregion',geo:null},
+{t:'sp',kind:'presse',sec:'sp',icon:'🎤',name:'PRESSE-KONFERENZ',sub:'Öffentliche Stellungnahme',land:'🇺🇸 USA',ort:'New York',geo:[29.45,32.83]},
+{t:'projekt',sec:'ver',icon:'🏬',name:'Flagship-Store',sub:'Verkaufsfläche',land:'🇩🇪 Deutschland',ort:'Berlin',geo:[53.72,25.0],cost:8,
+ real:'Seit 20. Juni 2025 trägt jedes neue Smartphone in der EU ein Energielabel mit Reparierbarkeitsklasse – Verkaufsversprechen werden damit überprüfbar.',src:'VO 2023/1670',
+ opts:[
+  {l:'Reparatur-Theke im Store',d:'Ersatzteile vor Ort, Leihservice, Schulung des Personals.',rep:8,umR:0.05,umNow:-0.04,co2:-6,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Aggressive Verkaufs-Deals',d:'Ratenkauf, Druck, Upselling, keine Reparaturberatung.',rep:-7,umR:0.22,umNow:0.08,co2:4,mr:-1,blut:0,fair:0,tag:'umsatz'}]},
+{t:'projekt',sec:'ver',icon:'📱',name:'Trade-in & Refurbished',sub:'Gebrauchtgeräte',land:'🇬🇧 Vereinigtes Königreich',ort:'London',geo:[49.97,25.67],cost:8,
+ real:'Refurbishing spart rund 58 kg CO₂ pro Gerät; schon die Herstellung eines durchschnittlichen Smartphones verursacht etwa 55 kg CO₂.',src:'Refurbished',
+ opts:[
+  {l:'Aufarbeiten & weiterverkaufen',d:'Gebrauchte prüfen, Akku tauschen, 24 Monate Garantie.',rep:9,umR:0.09,umNow:-0.03,co2:-14,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Altgeräte nur annehmen, exportieren',d:'Sammelquote schön rechnen, Geräte gehen ins Ausland.',rep:-9,umR:0.20,umNow:0.07,co2:6,mr:-2,blut:1,fair:0,tag:'recycling'}]},
+{t:'projekt',sec:'ver',icon:'📣',name:'Marketing',sub:'Kampagne',land:'🇫🇷 Frankreich',ort:'Paris',geo:[50.65,27.4],cost:6,
+ real:'Die Richtlinie (EU) 2024/1799 zum Recht auf Reparatur muss bis 31. Juli 2026 in nationales Recht umgesetzt sein – Reparatur wird damit einklagbar und Werbeversprechen messbar.',src:'RL 2024/1799',
+ opts:[
+  {l:'Ehrliche Kampagne',d:'Zeigen, was besser wurde – und was noch nicht.',rep:5,umR:0.07,umNow:-0.02,co2:0,mr:1,blut:0,fair:1,tag:'fair'},
+  {l:'Greenwashing',d:'Alles in Grün tauchen, Belege später. Wirkt kurz, brennt lange.',rep:12,umR:0.14,umNow:0.05,co2:0,mr:-1,blut:0,fair:0,tag:'greenwash',heim:1,risk:30}]},
+{t:'projekt',sec:'ver',icon:'♻️',name:'Recycling-Anlage',sub:'Urban Mining',land:'🇨🇭 Schweiz',ort:'Bern',geo:[52.07,28.7],cost:9,
+ real:'2022 fielen weltweit 62 Mio. t Elektroschrott an, nur 22,3 % wurden dokumentiert gesammelt und recycelt. Die EU-Sammelquote lag 2024 bei 39 % – Ziel sind 65 %.',src:'GEM 2024',
+ opts:[
+  {l:'Faires EU-Recycling',d:'Hohe Rückgewinnungsquote, saubere Jobs, Gold und Kobalt zurück.',rep:12,umR:0.04,umNow:-0.04,co2:-16,mr:3,blut:0,fair:1,tag:'fair'},
+  {l:'E-Waste-Export – öffentlich',d:'Schrott nach Agbogbloshie, Ghana. Billig und sichtbar.',rep:-30,umR:0.32,umNow:0.12,co2:8,mr:-5,blut:4,fair:0,tag:'recycling'},
+  {l:'E-Waste-Export – heimlich',d:'Deklariert als „Gebrauchtware", Container über Drittländer.',rep:-6,umR:0.40,umNow:0.15,co2:8,mr:-5,blut:4,fair:0,tag:'heimlich',heim:1,risk:40}]},
+{t:'projekt',sec:'ver',icon:'🏛️',name:'Rücknahme-System',sub:'Pfand & Sammelstellen',land:'🇪🇺 Europäische Union',ort:'Brüssel',geo:[51.05,26.39],cost:7,
+ real:'Die WEEE-Richtlinie 2012/19/EU (Art. 7) verlangt eine Sammelquote von 65 %; erreicht wurden EU-weit 39 % (2024). Händler müssen Altgeräte kostenlos zurücknehmen.',src:'EEA 2025',
+ opts:[
+  {l:'Flächendeckende Sammelstellen + Pfand',d:'Rückgabe im Supermarkt, Pfand auf Akkus, transparente Quote.',rep:9,umR:0.03,umNow:-0.04,co2:-10,mr:2,blut:0,fair:1,tag:'fair'},
+  {l:'Quote schönrechnen',d:'Exporte als „Wiederverwendung" deklarieren, Statistik frisieren.',rep:-4,umR:0.15,umNow:0.06,co2:5,mr:-2,blut:2,fair:0,tag:'heimlich',heim:1,risk:25}]},
+{t:'sp',kind:'forum',sec:'sp',icon:'🗣️',name:'KUNDENFORUM',sub:'Die Stimme des Marktes',land:'🌍 Global',ort:'Kundschaft weltweit',geo:null}
+];
+const N=F.length;
 
-  // Alien-Flora (InstancedMesh)
-  const floraCount = 12;
-  const floraGeo = new THREE.ConeGeometry(0.4, 2.5, 6);
-  const floraMat = new THREE.MeshStandardMaterial({
-    color:0x00ffcc, emissive:0x00aa88, emissiveIntensity:0.8, roughness:0.4
-  });
-  const flora = new THREE.InstancedMesh(floraGeo, floraMat, floraCount);
-  const dummy = new THREE.Object3D();
-  const rng = mulberry32(cx*73856093 ^ cz*19349663);
-  for (let i=0;i<floraCount;i++){
-    const lx = (rng()-0.5)*CHUNK_SIZE;
-    const lz = (rng()-0.5)*CHUNK_SIZE;
-    const wx = lx + cx*CHUNK_SIZE, wz = lz + cz*CHUNK_SIZE;
-    const h = getHeight(wx,wz);
-    dummy.position.set(cx*CHUNK_SIZE+lx, h+1.2, cz*CHUNK_SIZE+lz);
-    const s = 0.6+rng()*0.8;
-    dummy.scale.set(s,s*1.5,s);
-    dummy.rotation.y = rng()*Math.PI*2;
-    dummy.updateMatrix();
-    flora.setMatrixAt(i, dummy.matrix);
-  }
-  scene.add(flora);
+const QUOTES=['„Ich will kein Handy, für das Kinder in Schächte steigen."','„Warum hält mein Akku nur zwei Jahre?"','„Ich würde mehr zahlen – wenn ich euch glauben könnte."','„Euer ,grün‘ klingt verdächtig nach Werbeslogan."','„Reparieren statt wegwerfen. Wann kapiert ihr das?"','„Transparenz ist mir wichtiger als Perfektion."','„In der Schublade liegen schon drei von euch."','„Zeigt mir die Mine, nicht das Werbefoto."'];
 
-  return { mesh, flora, cx, cz };
-}
-
-function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
-
-function updateChunks(){
-  const pcx = Math.floor(camera.position.x/CHUNK_SIZE);
-  const pcz = Math.floor(camera.position.z/CHUNK_SIZE);
-  const needed = new Set();
-  for (let dz=-RENDER_DIST; dz<=RENDER_DIST; dz++){
-    for (let dx=-RENDER_DIST; dx<=RENDER_DIST; dx++){
-      if (dx*dx+dz*dz > RENDER_DIST*RENDER_DIST) continue;
-      const k = chunkKey(pcx+dx, pcz+dz);
-      needed.add(k);
-      if (!chunks.has(k)){
-        chunks.set(k, createChunk(pcx+dx, pcz+dz));
-      }
-    }
-  }
-  for (const k of chunks.keys()){
-    if (!needed.has(k)){
-      const c = chunks.get(k);
-      scene.remove(c.mesh); scene.remove(c.flora);
-      c.mesh.geometry.dispose(); c.mesh.material.dispose();
-      c.flora.geometry.dispose(); c.flora.material.dispose();
-      chunks.delete(k);
-    }
-  }
-  document.getElementById('chunks').textContent = chunks.size;
-}
-
-// =========================================================
-//  GEGNER (InstancedMesh Pool)
-// =========================================================
-const ENEMY_COUNT = 40;
-const enemyGeo = new THREE.SphereGeometry(0.8, 12, 8);
-const enemyMat = new THREE.MeshStandardMaterial({
-  color:0xff2266, emissive:0xff0044, emissiveIntensity:0.6, roughness:0.3, metalness:0.5
-});
-const enemies = new THREE.InstancedMesh(enemyGeo, enemyMat, ENEMY_COUNT);
-scene.add(enemies);
-
-// Augen (leuchtend)
-const eyeGeo = new THREE.SphereGeometry(0.18, 8, 6);
-const eyeMat = new THREE.MeshBasicMaterial({ color:0xffff00 });
-const eyes = new THREE.InstancedMesh(eyeGeo, eyeMat, ENEMY_COUNT*2);
-scene.add(eyes);
-
-const enemyState = [];
-const dummy = new THREE.Object3D();
-for (let i=0;i<ENEMY_COUNT;i++){
-  enemyState.push({
-    pos: new THREE.Vector3(),
-    hp: 3,
-    alive: false,
-    speed: 2+Math.random()*2,
-    hitFlash: 0
-  });
-}
-
-function spawnEnemy(e){
-  const ang = Math.random()*Math.PI*2;
-  const dist = 40+Math.random()*60;
-  e.pos.set(
-    camera.position.x + Math.cos(ang)*dist,
-    0,
-    camera.position.z + Math.sin(ang)*dist
-  );
-  e.pos.y = getHeight(e.pos.x, e.pos.z) + 0.8;
-  e.hp = 3; e.alive = true; e.hitFlash = 0;
-}
-
-function updateEnemies(dt){
-  const colors = new Float32Array(ENEMY_COUNT*3);
-  for (let i=0;i<ENEMY_COUNT;i++){
-    const e = enemyState[i];
-    if (!e.alive){
-      dummy.position.set(0,-1000,0); dummy.scale.set(0,0,0);
-      dummy.updateMatrix();
-      enemies.setMatrixAt(i, dummy.matrix);
-      eyes.setMatrixAt(i*2, dummy.matrix);
-      eyes.setMatrixAt(i*2+1, dummy.matrix);
-      continue;
-    }
-    // Richtung Spieler
-    const dx = camera.position.x - e.pos.x;
-    const dz = camera.position.z - e.pos.z;
-    const d = Math.hypot(dx,dz);
-    if (d > 0.1){
-      e.pos.x += (dx/d)*e.speed*dt;
-      e.pos.z += (dz/d)*e.speed*dt;
-    }
-    e.pos.y = getHeight(e.pos.x, e.pos.z) + 0.8;
-
-    // Schaden an Spieler
-    if (d < 1.5){
-      player.hp -= 15*dt;
-      if (player.hp < 0) player.hp = 0;
-    }
-
-    // Respawn wenn zu weit
-    if (d > 120) spawnEnemy(e);
-
-    const pulse = 1 + Math.sin(performance.now()*0.005+i)*0.05;
-    dummy.position.copy(e.pos);
-    dummy.scale.set(pulse,pulse,pulse);
-    dummy.updateMatrix();
-    enemies.setMatrixAt(i, dummy.matrix);
-
-    // Farbe bei Treffer
-    const flash = Math.max(0, e.hitFlash);
-    colors[i*3]   = 1;
-    colors[i*3+1] = 0.1 + flash*0.9;
-    colors[i*3+2] = 0.3 + flash*0.7;
-    e.hitFlash -= dt*3;
-
-    // Augen
-    const eyeOffset = 0.5;
-    const fwd = new THREE.Vector3(dx,0,dz).normalize();
-    const right = new THREE.Vector3(-fwd.z,0,fwd.x);
-    const eyeL = e.pos.clone().add(fwd.clone().multiplyScalar(0.5)).add(right.clone().multiplyScalar(0.3));
-    const eyeR = e.pos.clone().add(fwd.clone().multiplyScalar(0.5)).add(right.clone().multiplyScalar(-0.3));
-    eyeL.y += 0.2; eyeR.y += 0.2;
-    dummy.position.copy(eyeL); dummy.scale.set(1,1,1); dummy.updateMatrix();
-    eyes.setMatrixAt(i*2, dummy.matrix);
-    dummy.position.copy(eyeR); dummy.updateMatrix();
-    eyes.setMatrixAt(i*2+1, dummy.matrix);
-  }
-  enemies.instanceMatrix.needsUpdate = true;
-  eyes.instanceMatrix.needsUpdate = true;
-  enemies.instanceColor = new THREE.InstancedBufferAttribute(colors, 3);
-}
-
-// Initiale Gegner spawnen
-for (let i=0;i<ENEMY_COUNT;i++) spawnEnemy(enemyState[i]);
-
-// =========================================================
-//  SPIELER / CONTROLS
-// =========================================================
-const player = {
-  hp: 100,
-  vel: new THREE.Vector3(),
-  yaw: 0, pitch: 0,
-  onGround: true
+/* ============================================================ EREIGNIS-DECKS */
+const DECKS={
+ent:[
+ {t:'Recht auf Reparatur',x:'Die EU macht Ernst: Ersatzteile müssen 7 Jahre verfügbar sein, Sicherheitsupdates 5 Jahre. Wer verklebt, verliert.',src:'VO 2023/1670',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{p.projects.forEach(pr=>{const o=F[pr.f].opts[pr.o];if(o.fair)p.rep=clamp(p.rep+6,0,100);else{p.rep=clamp(p.rep-8,0,100);p.incR=r3(p.incR-0.02);}});if(p.projects.length)m.push(p.name);});return m.length?m.join(', ')+' spürt das Gesetz.':'Kein Konzern hat Stationen – keine Wirkung.';}},
+ {t:'Akku-Brand im Netz',x:'Ein Influencer-Video zeigt dein brennendes Gerät: 12 Mio. Views in einer Nacht.',fx:s=>{const p=s.cur;p.rep=clamp(p.rep-8,0,100);s.stimmung=clamp(s.stimmung-5,0,100);logDec(p,'kunde','Akku-Brand: −8 REP');return p.name+': −8 REP, Kundenstimmung −5.';}},
+ {t:'Design-Award',x:'Dein Gehäuse aus 100 % Altschrott gewinnt einen internationalen Preis.',fx:s=>{const p=s.cur;p.rep=clamp(p.rep+7,0,100);logDec(p,'fair','Design-Award: +7 REP');return p.name+': +7 REP.';}},
+ {t:'Obsoleszenz-Leak',x:'Interne Folien beweisen: Geräte werden nach zwei Jahren künstlich verlangsamt.',src:'Bitkom 2025/26',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{if(p.projects.some(pr=>F[pr.f].opts[pr.o].tag==='obsoleszenz')){p.rep=clamp(p.rep-12,0,100);p.scandals++;logDec(p,'obsoleszenz','Leak: −12 REP');m.push(p.name);}});return m.length?'Erwischt: '+m.join(', ')+' −12 REP.':'Niemand setzt auf Update-Zwang – Glück gehabt.';}},
+ {t:'Update-Zwang vor Gericht',x:'Eine Sammelklage wirft dir vor, alte Geräte unbrauchbar gemacht zu haben.',opts:[
+  {l:'Verantwortung übernehmen',fxs:'−6 REP · −0,06 Mio € · Stimmung +4',fn:s=>{const p=s.cur;p.rep=clamp(p.rep-6,0,100);addUmsatz(p,-0.06);s.stimmung=clamp(s.stimmung+4,0,100);logDec(p,'gestaendnis','Verantwortung übernommen');}},
+  {l:'Leugnen & aussitzen',fxs:'+2 REP jetzt · Risiko steigt',fn:s=>{const p=s.cur;p.rep=clamp(p.rep+2,0,100);p.secrets.forEach(sc=>sc.risk=(sc.risk||0)+.1);logDec(p,'heimlich','Update-Zwang geleugnet');}}]}
+],
+abb:[
+ {t:'Kinderarbeits-Report',x:'Eine NGO dokumentiert Kinder in Kobalt-Schächten bei Kolwezi. Die Öffentlichkeit will Namen hören.',src:'Amnesty 2016',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{p.projects.forEach(pr=>{const f=F[pr.f],o=f.opts[pr.o];if(f.sec==='abb'&&!o.fair){p.rep=clamp(p.rep-12,0,100);logDec(p,'abbau','Report: −12 REP');m.push(p.name);}});});return m.length?'−12 REP für: '+m.join(', '):'Wer fair abbaut, hat hier nichts zu befürchten.';}},
+ {t:'Kobalt-Preis explodiert',x:'Der Weltmarktpreis für Kobalt verdoppelt sich über Nacht.',src:'AfDB 2021',opts:[
+  {l:'Verträge brechen, spot kaufen',fxs:'+0,15 Mio € · −6 REP',fn:s=>{const p=s.cur;addUmsatz(p,0.15);p.rep=clamp(p.rep-6,0,100);logDec(p,'umsatz','Spotkauf: +0,15 Mio €');}},
+  {l:'Fair bleiben & draufzahlen',fxs:'+6 REP · −0,10 Mio €',fn:s=>{const p=s.cur;addUmsatz(p,-0.10);p.rep=clamp(p.rep+6,0,100);logDec(p,'fair','Fair geblieben: +6 REP');}}]},
+ {t:'Minen-Einsturz',x:'Bei Kolwezi stürzt ein handgegrabener Stollen ein. Die Welt schaut auf die Einkäufer.',src:'Amnesty 2016',fx:s=>{const p=s.cur;if(p.projects.some(pr=>F[pr.f].sec==='abb'&&!F[pr.f].opts[pr.o].fair)){p.rep=clamp(p.rep-15,0,100);p.blut+=1;p.mr-=1;logDec(p,'abbau','Einsturz: −15 REP, Blut +1');return p.name+' kauft aus der Region: −15 REP, Blut +1.';}p.rep=clamp(p.rep+4,0,100);logDec(p,'fair','Hilfe vor Ort: +4 REP');return p.name+' finanziert Rettung und Familien: +4 REP.';}},
+ {t:'Lieferkettengesetz verschärft',x:'Sorgfaltspflichten gelten jetzt bis zur Mine – mit Bußgeldern.',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{p.projects.forEach(pr=>{const f=F[pr.f],o=f.opts[pr.o];if(f.sec==='abb'){if(o.fair){p.rep=clamp(p.rep+6,0,100);logDec(p,'fair','Lieferkette: +6 REP');}else{p.rep=clamp(p.rep-10,0,100);logDec(p,'abbau','Lieferkette: −10 REP');}m.push(p.name);}});});return m.length?'Betroffen: '+m.join(', '):'Niemand betreibt Abbau-Stationen.';}},
+ {t:'Zertifikats-Skandal',x:'Eine Prüforganisation hat Audit-Berichte verkauft. Alle heimlichen Geschäfte wackeln.',fx:s=>discoverSecrets(s,.45,'Zertifikats-Skandal')},
+ /* FIX #3: pr war außerhalb des Callbacks nicht definiert → jetzt .find() */
+ {t:'Wasserkonflikt in der Atacama',x:'Gemeinden klagen: Der Grundwasserspiegel sinkt, die Laguna trocknet aus.',src:'Wetlands 2023',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{const hit=p.projects.find(pr=>F[pr.f].name==='Lithium-Salzsee');if(hit){const o=F[hit.f].opts[hit.o];if(o.fair){p.rep=clamp(p.rep+5,0,100);m.push(p.name+' +5 REP');}else{p.rep=clamp(p.rep-11,0,100);p.co2+=4;m.push(p.name+' −11 REP');}}});return m.length?'Lithium-Einkäufer: '+m.join(' · '):'Niemand fördert Lithium – kein Effekt.';}}
+],
+pro:[
+ {t:'Streik!',x:'Die Belegschaft der Montage in Dongguan legt die Arbeit nieder.',src:'CLW 2023/25',opts:[
+  {l:'Löhne +15 %, Schichten kürzen',fxs:'+8 REP · −0,12 Mio €',fn:s=>{const p=s.cur;p.rep=clamp(p.rep+8,0,100);addUmsatz(p,-0.12);logDec(p,'fair','Streik beigelegt: +8 REP');}},
+  {l:'Streik brechen lassen',fxs:'−14 REP · +0,08 Mio € · Blut +1',fn:s=>{const p=s.cur;p.rep=clamp(p.rep-14,0,100);addUmsatz(p,0.08);p.blut+=1;p.mr-=1;logDec(p,'produktion','Streik gebrochen');}}]},
+ {t:'Unangekündigte Inspektion',x:'Behörden und Presse stehen ohne Vorwarnung bei deinen Zulieferern.',fx:s=>discoverSecrets(s,.5,'Inspektion',true)},
+ {t:'Automatisierungs-Angebot',x:'Ein Investor will deine Fertigung vollautomatisieren.',opts:[
+  {l:'Roboter rein, Leute raus',fxs:'+0,12 Mio € · −3 REP',fn:s=>{const p=s.cur;addUmsatz(p,0.12);p.rep=clamp(p.rep-3,0,100);logDec(p,'umsatz','Automatisiert');}},
+  {l:'Menschen halten & qualifizieren',fxs:'+6 REP · −0,06 Mio €',fn:s=>{const p=s.cur;addUmsatz(p,-0.06);p.rep=clamp(p.rep+6,0,100);logDec(p,'fair','Qualifiziert: +6 REP');}}]},
+ {t:'Hitzewelle',x:'45 °C in der Fabrikregion – Klimaanlagen und Pausen fehlen.',fx:s=>{s.players.filter(p=>p.alive).forEach(p=>{addUmsatz(p,-0.05);if(p.projects.some(pr=>F[pr.f].opts[pr.o].fair)){p.rep=clamp(p.rep+3,0,100);logDec(p,'fair','Hitzeschutz: +3 REP');}});return 'Alle verlieren 0,05 Mio € Umsatz. Faire Konzerne gewinnen +3 REP Vertrauen.';}},
+ {t:'Whistleblower packt aus',x:'Eine ehemalige Führungskraft redet mit der Presse – und hat Dokumente.',fx:s=>{const cands=s.players.filter(p=>p.alive&&p.secrets.length);if(!cands.length)return 'Keine dunklen Akten – der Whistleblower findet nichts.';const t=cands.reduce((a,b)=>b.blut>a.blut?b:a,cands[0]);const sc=t.secrets.shift();t.rep=clamp(t.rep-sc.pen,0,100);t.scandals++;s.stimmung=clamp(s.stimmung-8,0,100);logDec(t,'skandal','Whistleblower: '+sc.label);headline('SKANDAL: '+t.name+' – „'+sc.label+'" aufgedeckt!');return t.name+' verliert '+sc.pen+' REP.';}},
+ {t:'Fracht-Chaos',x:'Der Suezkanal ist blockiert, Luftfrachtpreise explodieren.',src:'Luftfracht',opts:[
+  {l:'Alles in den Flieger',fxs:'+0,09 Mio € · +26 kg CO₂ · −5 REP',fn:s=>{const p=s.cur;addUmsatz(p,0.09);p.co2+=26;p.rep=clamp(p.rep-5,0,100);logDec(p,'klima','Luftfracht: +26 kg CO₂');}},
+  {l:'Warten und liefern, wenn es geht',fxs:'−0,07 Mio € · +7 REP',fn:s=>{const p=s.cur;addUmsatz(p,-0.07);p.rep=clamp(p.rep+7,0,100);logDec(p,'fair','Geduld: +7 REP');}}]}
+],
+ver:[
+ {t:'Nachhaltigkeits-Ranking',x:'Ein Magazin prüft alle „grünen" Kampagnen auf Substanz.',fx:s=>discoverSecrets(s,.55,'Greenwashing-Check')},
+ {t:'Boykott-Stimmung',x:'Hashtag-Trend: #KauftKeinSchmutzhandy',fx:s=>{s.stimmung=clamp(s.stimmung-8,0,100);let n=0;s.players.filter(p=>p.alive).forEach(p=>{if(p.projects.some(pr=>!F[pr.f].opts[pr.o].fair)){addUmsatz(p,-0.08);logDec(p,'kunde','Boykott: −0,08 Mio €');n++;}});return 'Kundenstimmung −8.'+(n?' Ausbeuter-Konzerne: je −0,08 Mio €.':'');}},
+ {t:'Sammelquote wird Gesetz',x:'65 % Rücknahmequote – ab sofort, mit Bußgeld.',src:'EEA 2025',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{const hit=p.projects.find(pr=>F[pr.f].name==='Recycling-Anlage'||F[pr.f].name==='Rücknahme-System');if(hit&&F[hit.f].opts[hit.o].fair){p.rep=clamp(p.rep+8,0,100);m.push(p.name+' +8 REP');}else if(p.projects.length){p.rep=clamp(p.rep-10,0,100);m.push(p.name+' −10 REP');}});return m.length?m.join(' · '):'Ohne Stationen: keine Wirkung.';}},
+ {t:'Trade-in-Boom',x:'Alle wollen ihr Altgerät loswerden – dein Tresen glüht.',src:'Bitkom 2025/26',fx:s=>{const p=s.cur;addUmsatz(p,0.12);logDec(p,'umsatz','Trade-in-Boom: +0,12 Mio €');return p.name+': +0,12 Mio €.';}},
+ {t:'Doku: „Blutige Handys"',x:'Prime-Time-Dokumentation über die Lieferkette der Branche – mit Namen und Adressen.',fx:s=>{s.stimmung=clamp(s.stimmung-6,0,100);const r=discoverSecrets(s,.5,'Doku');return 'Kundenstimmung −6. '+r;}},
+ {t:'Gold im Müll',x:'Journalist:innen rechnen vor, was in euren Altgeräten steckt.',src:'UNEP/UNDP',opts:[
+  {l:'Urban Mining ausbauen',fxs:'+7 REP · +0,08 Mio € · −10 kg CO₂',fn:s=>{const p=s.cur;p.rep=clamp(p.rep+7,0,100);addUmsatz(p,0.08);p.co2=Math.max(0,p.co2-10);logDec(p,'fair','Urban Mining: +7 REP');}},
+  {l:'Exportieren ist billiger',fxs:'+0,14 Mio € · −12 REP · Blut +2',fn:s=>{const p=s.cur;addUmsatz(p,0.14);p.rep=clamp(p.rep-12,0,100);p.blut+=2;p.mr-=2;logDec(p,'recycling','Export statt Recycling');}}]},
+ {t:'Dioxin-Fund in Accra',x:'Auf der Deponie Agbogbloshie werden extreme Schadstoffwerte gemessen – die Spur führt nach Europa.',src:'IPEN/BAN 2019',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{if(p.projects.some(pr=>F[pr.f].opts[pr.o].tag==='recycling')){p.rep=clamp(p.rep-16,0,100);p.blut+=1;m.push(p.name);}});s.stimmung=clamp(s.stimmung-5,0,100);return m.length?'−16 REP und Blut +1 für: '+m.join(', '):'Niemand exportiert Schrott – die Branche bleibt trotzdem in den Schlagzeilen.';}}
+],
+global:[
+ {t:'Rohstoff-Schock',x:'Gleich mehrere Metalle werden knapp. Die Börse reagiert panisch.',src:'IEA 2025',opts:[
+  {l:'Langfristverträge mit fairen Partnern',fxs:'−0,08 Mio € · +8 REP',fn:s=>{const p=s.cur;addUmsatz(p,-0.08);p.rep=clamp(p.rep+8,0,100);logDec(p,'fair','Langfristverträge: +8 REP');}},
+  {l:'Spotmarkt & Zwischenhändler',fxs:'+0,16 Mio € · −7 REP',fn:s=>{const p=s.cur;addUmsatz(p,0.16);p.rep=clamp(p.rep-7,0,100);logDec(p,'umsatz','Spotmarkt: +0,16 Mio €');}}]},
+ {t:'EU-Gesetzespaket',x:'Ökodesign, Recht auf Reparatur und neue Sammelquoten treten gleichzeitig in Kraft.',src:'RL 2024/1799',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{const fair=p.projects.filter(pr=>F[pr.f].opts[pr.o].fair).length;const bad=p.projects.length-fair;p.rep=clamp(p.rep+fair*4-bad*5,0,100);if(p.projects.length)m.push(p.name+' '+fxr(fair*4-bad*5,'REP'));});return m.length?m.join(' · '):'Ohne Stationen keine Wirkung.';}},
+ {t:'Klima-Rating',x:'Eine Ratingagentur bewertet den CO₂-Fußabdruck jedes Konzerns neu.',src:'Ericsson LCA',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{const d=p.co2>=60?-12:p.co2>=30?-6:p.co2>0?-2:6;p.rep=clamp(p.rep+d,0,100);m.push(p.name+' '+fxr(d,'REP'));});return m.join(' · ');}},
+ {t:'Investoren steigen aus',x:'Ein Fonds wirft alle Konzerne mit Blutwert ≥ 3 aus dem Portfolio.',fx:s=>{let m=[];s.players.filter(p=>p.alive).forEach(p=>{if(p.blut>=3){addUmsatz(p,-0.12);m.push(p.name+' −0,12 Mio €');}});return m.length?'Kapitalabzug: '+m.join(' · '):'Kein Konzern erreicht Blutwert 3 – der Fonds investiert weiter.';}},
+ {t:'Viraler Vergleich',x:'Ein Video vergleicht eure Lebensdauer mit der eines 10 Jahre alten Geräts: 9 Mio. Views.',src:'Refurbished',opts:[
+  {l:'Reparaturprogramm ankündigen',fxs:'+9 REP · −0,05 Mio €',fn:s=>{const p=s.cur;p.rep=clamp(p.rep+9,0,100);addUmsatz(p,-0.05);logDec(p,'fair','Reparaturprogramm: +9 REP');}},
+  {l:'Kommentare deaktivieren',fxs:'−8 REP · Stimmung −6',fn:s=>{const p=s.cur;p.rep=clamp(p.rep-8,0,100);s.stimmung=clamp(s.stimmung-6,0,100);logDec(p,'greenwash','Kommentare deaktiviert');}}]}
+]
 };
 
-const keys = {};
-addEventListener('keydown', e => keys[e.code]=true);
-addEventListener('keyup', e => keys[e.code]=false);
+/* ============================================================ AFB-FRAGEN */
+let QID=0;
+const QB={1:[],2:[],3:[]};
+const Q=(afb,o)=>{o.id='q'+(++QID);o.afb=afb;QB[afb].push(o);return o;};
+Q(1,{any:['abbau','fair'],sec:'abb',ops:['Nenne','Ordne zu'],q:'Nenne vier Metalle, die in einem Smartphone stecken und im Spiel vorkamen. Ordne jedem Metall das Abbau-Land zu, das ihr auf der Lieferketten-Karte gesehen habt.'});
+Q(1,{any:['heimlich'],ops:['Beschreibe','Nenne'],q:'Beschreibe in eigenen Worten, was eine „heimliche" Entscheidung in Smartopoly von einer offenen unterscheidet. Nenne zwei Orte im Spiel, an denen Heimliches auffliegen kann.'});
+Q(1,{any:['recycling'],sec:'ver',ops:['Gib wieder','Nenne'],q:'Gib wieder, was auf der Deponie Agbogbloshie (Accra, Ghana) mit europäischen Altgeräten geschieht. Nenne zwei Schadstoffe und zwei verantwortliche Akteursgruppen.'});
+Q(1,{any:['obsoleszenz'],ops:['Erkläre','Nenne'],q:'Erkläre den Begriff „Obsoleszenz". Nenne zwei Formen, die in dieser Runde vorkamen, und je ein Beispiel aus dem Spiel.'});
+Q(1,{any:['produktion'],sec:'pro',ops:['Beschreibe','Nenne'],q:'Beschreibe den Arbeitsalltag in der Montage-Fabrik so, wie er im Spiel dargestellt wurde. Nenne zwei Arbeitnehmerrechte, die dabei betroffen sind.'});
+Q(1,{any:['klima'],ops:['Nenne','Ordne'],q:'Nenne die drei Stationen der Reise mit dem höchsten CO₂-Ausstoß in eurem Spiel. Ordne sie der Größe nach und nenne je eine Ursache.'});
+Q(1,{any:['fair'],ops:['Beschreibe','Nenne'],q:'Beschreibe die faire Entscheidung von {p}. Nenne je eine Auswirkung auf Beschäftigte, Umwelt und den Konzern.'});
+Q(1,{any:['kunde'],ops:['Nenne','Gib an'],q:'Nenne drei Ereignisse, die die Kundenstimmung verändert haben, und gib die jeweilige Veränderung in Punkten an.'});
+Q(1,{needs:[],ops:['Nenne','Ordne'],q:'Nenne die vier Stationen der Smartphone-Lieferkette in der richtigen Reihenfolge und je ein Land pro Station aus der Lieferketten-Karte.'});
+Q(1,{any:['abbau'],sec:'abb',ops:['Nenne','Beschreibe'],q:'Nenne die beiden kongolesischen Rohstoffe, um die es im Spiel geht, und beschreibe, wofür sie in einem Smartphone gebraucht werden.'});
+Q(2,{any:['heimlich'],ops:['Vergleiche','Stelle dar'],q:'Vergleiche kurzfristige und langfristige Folgen der heimlichen Entscheidung von {p} für Umsatz, Reputation und Beschäftigte. Stelle die Ergebnisse in einer Matrix dar.'});
+Q(2,{any:['abbau','fair'],sec:'abb',ops:['Vergleiche','Analysiere'],q:'Vergleiche die Fair-Mining-Kooperative mit dem konventionellen Abbau in Kolwezi. Analysiere, wer die Kosten trägt und wer die Gewinne erhält.'});
+Q(2,{any:['recycling'],sec:'ver',ops:['Analysiere','Zeige auf'],q:'Analysiere die Anreizstruktur hinter dem E-Waste-Export: Warum rechnet er sich kurzfristig, obwohl er in der EU verboten ist? Benenne mindestens drei Akteure und ihre Interessen.'});
+Q(2,{any:['obsoleszenz','fair'],ops:['Vergleiche','Stelle dar'],q:'Vergleiche ein modulares mit einem verklebten Smartphone über fünf Jahre (Umsatz, Rohstoffbedarf, Kundenzufriedenheit, Emissionen) und stelle die Ergebnisse in einer Tabelle dar.'});
+Q(2,{any:['klima'],ops:['Analysiere','Berechne'],q:'Luftfracht verursacht rund 1.054 g CO₂ pro Tonnenkilometer, Seefracht 10–15 g. Berechne grob den Unterschied für 60.000 km und 0,2 t Fracht und ordne das Ergebnis in die Gesamtbilanz eines Smartphones ein.'});
+Q(2,{any:['produktion'],sec:'pro',ops:['Ordne zu','Begründe'],q:'Ordne die Arbeitsbedingungen in Dongguan, Ho-Chi-Minh-Stadt und Chennai einander zu. Begründe, warum Produktion zwischen Ländern wandert und wer davon profitiert.'});
+Q(2,{any:['insolvenz'],ops:['Analysiere','Erstelle'],q:'Analysiere, welche Entscheidungen zur Insolvenz von {p} geführt haben. Erstelle ein Ursache-Wirkungs-Diagramm mit mindestens vier Gliedern.'});
+Q(2,{any:['gestaendnis','skandal'],ops:['Vergleiche','Begründe'],q:'Vergleiche die Wirkung eines Geständnisses mit der eines Leugnens auf Reputation, Kundenstimmung und Skandalrisiko. Begründe mit den konkreten Spielwerten dieser Runde.'});
+Q(2,{any:['kunde','stimmungKritisch'],ops:['Analysiere','Zeige'],q:'Analysiere, warum die Kundenstimmung trotz steigender Umsätze kippte. Zeige mindestens drei Wirkungsketten zwischen Entscheidung, Markt und Kundschaft.'});
+Q(2,{any:['monopol'],ops:['Analysiere','Benenne'],q:'Analysiere die Marktmacht von {p}: Welche Stationen der Reise kontrolliert der Konzern? Welche Abhängigkeiten entstehen für Konkurrenz, Zulieferer und Kundschaft?'});
+Q(2,{any:['greenwash'],sec:'ver',ops:['Vergleiche','Woran messen'],q:'Vergleiche die Marketing-Entscheidung von {p} mit den Produktionsentscheidungen derselben Runde. Woran lässt sich die Lücke zwischen Aussage und Handeln messbar machen?'});
+Q(2,{needs:[],ops:['Ordne','Begründe'],q:'Ordne die vier Stationen der Lieferkette nach ihrem Einfluss auf den CO₂-Fußabdruck eines Smartphones und begründe die Reihenfolge mit den Werten aus dem Spiel.'});
+Q(2,{any:['abbau','heimlich'],ops:['Erläutere','Vergleiche'],q:'Erläutere, warum Zwischenhändler die Herkunft von Coltan verschleiern können. Vergleiche die Zertifizierungskette mit der realen Route von Rubaya bis zum Händler.'});
+Q(3,{any:['heimlich'],ops:['Beurteile','Entwerfe'],q:'{p} hat sich für den HEIMLICHEN Weg entschieden. Beurteilt: Wiegt wirtschaftlicher Überlebensdruck schwerer als die Pflicht zur Transparenz? Formuliert ein begründetes Urteil und nennt zwei reale Kontrollinstanzen, die solche Geheimhaltung verhindern sollten.'});
+Q(3,{any:['fair'],ops:['Bewerte','Entwerfe'],q:'{p} nimmt für eine faire Entscheidung geringeren Gewinn in Kauf. Bewertet diesen Trade-off aus drei Perspektiven: Konzernführung, Arbeiter:in im globalen Süden, Käufer:in im Store. Entwerft ein Argument, mit dem {p} die Entscheidung vor Aktionär:innen verteidigen könnte.'});
+Q(3,{any:['abbau'],ops:['Beurteilt','Entwickelt'],q:'{p} beutet eine Mine öffentlich aus – und nimmt den Shitstorm in Kauf. Beurteilt: Ist „wenigstens transparent" eine ethische Rechtfertigung? Entwickelt drei Kriterien, an denen ihr verantwortungsvollen Rohstoffabbau messen würdet.'});
+Q(3,{any:['greenwash'],ops:['Bewertet','Entwickelt','Wendet an'],q:'{p} setzt auf Greenwashing. Bewertet: Wo verläuft die Grenze zwischen zulässigem Marketing und Täuschung? Entwickelt Kriterien für glaubwürdige Nachhaltigkeitskommunikation und wendet sie auf diesen Fall an.'});
+Q(3,{any:['recycling'],ops:['Beurteilt','Positioniert euch','Entkräftet'],q:'{p} exportiert Elektroschrott nach Ghana. Beurteilt diese Praxis im Spannungsfeld von Profit, globaler Gerechtigkeit und Umwelt. Positioniert euch: Verbieten oder regulieren? Begründet mit zwei Argumenten und entkräftet ein Gegenargument.'});
+Q(3,{any:['produktion'],ops:['Wägt ab','Beurteilt','Entwerft'],q:'12-Stunden-Schichten bei {p}: Wägt ab zwischen „Arbeitsplätze schaffen" und Ausbeutung. Beurteilt, ob das Argument „besser ein schlechter Job als keiner" trägt – und entwerft einen 3-Punkte-Plan für faire Produktion, der wirtschaftlich überlebt.'});
+Q(3,{any:['obsoleszenz'],ops:['Bewerte','Prüft','Stellung nehmen'],q:'{p} verkürzt die Lebensdauer absichtlich. Bewertet die Verantwortung von Entwickler:innen gegenüber Kund:innen und Umwelt. Prüft: Fördert ein „Recht auf Reparatur" Innovation oder bremst es sie? Nehmt begründet Stellung.'});
+Q(3,{any:['gestaendnis'],ops:['Bewertet','Unterscheidet'],q:'{p} hat öffentlich gestanden. Bewertet: Verdient Transparenz Vergebung – oder zählt nur die Tat? Unterscheidet dabei zwischen rechtlicher, moralischer und wirtschaftlicher Verantwortung.'});
+Q(3,{any:['klima'],ops:['Beurteilt','Entwerft'],q:'{p} entscheidet sich gegen Klimaschutz. Beurteilt: Dürfen künftige Generationen für heutige Umsätze zahlen? Entwerft ein Anreizsystem (Steuer, Label, Bonus), das klimafreundliche Entscheidungen wirtschaftlich attraktiv macht.'});
+Q(3,{any:['kunde'],ops:['Beurteilt','Entwerft'],q:'Die Kundenstimmung ist gekippt. Beurteilt: Wie viel Verantwortung tragen Konsument:innen selbst – Stichwort Preisdruck und Neukauf-Wünsche? Entwerft eine Kampagne, die Kaufverhalten verändert, ohne zu moralisieren.'});
+Q(3,{any:['insolvenz'],ops:['Beurteilt','Entwerft'],q:'Ein Konzern ist wirtschaftlich gecrasht. Beurteilt: Ist Insolvenz die gerechte Strafe für schlechte Entscheidungen – oder trifft sie die Falschen? Entwerft ein Frühwarnsystem, das Ethik und Wirtschaftlichkeit gemeinsam beobachtet.'});
+Q(3,{any:['blutHoch'],ops:['Beurteilt','Entwerft'],q:'Auf dem Smartphone von {p} kleben ≈ {ml} ml Blut. Beurteilt, ob diese Zahl ein faires Bild der Lieferkette zeichnet. Entwerft ein „Blut-Label", das nicht nur Moral abbildet, sondern auch Wirksamkeit misst: Welche drei Werte stehen drauf, wer kontrolliert sie?'});
+Q(3,{any:['blutNull'],ops:['Beurteilt','Entwerft'],q:'{p} hat keinen einzigen Blutpunkt. Beurteilt, ob „sauber" hier wirklich sauber heißt – oder nur unsichtbar ist. Entwerft drei Prüfverfahren, mit denen ihr die Sauberkeit der Lieferkette belegen würdet.'});
+Q(3,{any:['alleFair'],ops:['Beurteilt','Prognostiziert'],q:'Alle Konzerne haben in dieser Runde fair entschieden. Beurteilt, ob Fairness auch dann stabil bliebe, wenn niemand sie kontrolliert und der Preisdruck steigt. Prognostiziert, welche Regel im Spiel als erste kippen würde.'});
+Q(3,{any:['alleAusbeuter'],ops:['Beurteilt','Entwerft'],q:'In dieser Runde hat niemand fair entschieden. Beurteilt, ob das ein Versagen der Einzelnen oder ein Konstruktionsfehler des Systems ist. Entwerft eine Regeländerung – für das Spiel und für die reale Wirtschaft.'});
+Q(3,{any:['stimmungHoch'],ops:['Beurteilt','Entwickelt'],q:'Die Kundenstimmung ist hoch. Beurteilt, ob gute Stimmung ein Beleg für gutes Handeln ist – oder für gutes Marketing. Entwickelt drei Indikatoren, mit denen sich beides trennen lässt.'});
+Q(3,{any:['skandal'],ops:['Bewertet','Entwerft'],q:'Ein Skandal wurde aufgedeckt. Bewertet die Rolle von Journalismus und NGOs als Kontrollinstanz der Lieferkette. Entwerft ein Frühwarnsystem, das Aufdeckung überflüssig macht, weil Verstöße sofort sichtbar werden.'});
+Q(3,{any:['monopol'],ops:['Beurteilt','Entwerft'],q:'{p} kontrolliert mehrere Stationen der Reise. Beurteilt, ob solche Marktmacht zwangsläufig zu schlechteren Arbeitsbedingungen führt. Entwerft kartell- oder vergaberechtliche Regeln für Lieferketten.'});
+Q(3,{any:['haelfte'],ops:['Zieht Bilanz','Entwerft'],q:'Halbzeit der Reise. Zieht Bilanz: Welche Entscheidung war bisher die folgenreichste – und für wen? Entwerft eine Regel für die zweite Spielhälfte, die dieses Dilemma entschärft, und begründet sie.'});
+const AFB_GEN=[
+ 'Blickt auf alle Entscheidungen dieser Runde: Welche war die folgenreichste – und für wen? Begründet eure Rangfolge und entwickelt eine Regel, die dieses Dilemma in der realen Wirtschaft entschärfen würde.',
+ 'Umsatz oder Menschenrechte: Ist dieser Gegensatz unvermeidbar oder ein Konstruktionsfehler unseres Wirtschaftssystems? Entwerft ein konkretes Geschäftsmodell für ein Smartphone, das beides vereint – Beschaffung, Preis, Lebensdauer.',
+ 'Die Leitfrage lautet: „Wie viel Blut klebt an meinem Smartphone?" Bewertet, welche Station der Reise die größte Verantwortung trägt. Entwerft eine politische Maßnahme, die genau dort ansetzt.',
+ 'Angenommen, jede Kaufentscheidung wäre auf dem Preisschild sichtbar („Blut-Label"): Beurteilt, ob Verbraucher:innen dann anders kaufen würden. Entwerft ein solches Label: Welche drei Werte stehen drauf, wer kontrolliert sie?',
+ 'Beurteilt, ob ein staatliches Lieferkettengesetz, ein Siegel oder der Preisdruck der Kundschaft am wirksamsten ist. Begründet mit Beispielen aus dieser Spielrunde.',
+ 'Entwerft einen Verhaltenskodex für euren Konzern, der in jeder Station der Reise überprüfbar ist. Welche drei Regeln sind nicht verhandelbar – und wer kontrolliert sie?',
+ 'Beurteilt die Rolle Europas: Wir kaufen die Geräte, andere tragen die Kosten. Welche Verantwortung folgt daraus – und welche Maßnahmen wären gerecht, ohne protektionistisch zu sein?',
+ 'Vergleicht euer Spielverhalten mit eurem echten Kaufverhalten. Beurteilt ehrlich, welche Entscheidung ihr im Laden treffen würdet – und was euch davon abhält.'
+];
+const AFB_FINAL='Zurück zur Leitfrage: „Wie viel Blut klebt an meinem Smartphone?" Bewertet die Reise, die ihr heute gespielt habt: Welche Station hat euch am meisten überrascht, empört oder nachdenklich gemacht? Und ganz persönlich: Was müsste sich ändern – bei Konzernen, in der Politik und bei euch selbst –, damit die Antwort künftig „keins" lautet? Nehmt begründet Stellung.';
+const AFB_I_FINAL='Nennt die vier Stationen der Reise und für jede Station ein Land, einen Rohstoff oder eine Arbeitsbedingung, die ihr kennengelernt habt. Ergänzt je einen belegten Fakt mit Quelle.';
+const AFB_II_FINAL='Analysiert eure eigene Spielstrategie: An welcher Station habt ihr euch wie entschieden und welche Werte (Reputation, Umsatz, Menschenrechte, CO₂) haben sich dadurch verändert? Zeigt die Wirkungskette.';
 
-const canvas = renderer.domElement;
-canvas.addEventListener('click', () => {
-  if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
-});
-document.getElementById('msg').addEventListener('click', () => {
-  document.getElementById('msg').classList.add('hidden');
-  canvas.requestPointerLock();
-});
+/* ============================================================ STATE */
+let G=null;
+function newGame(cfg){
+  G={players:[],round:1,maxRounds:cfg.rounds,turnIdx:0,stimmung:60,roundLog:[],lock:true,over:false,
+     usedQ:[],genIdx:0,dealt:{},cur:null,afbMode:cfg.afbMode,phase:0,afbCount:0,visited:new Set()};
+  F.forEach(f=>{f.owner=undefined;});
+  cfg.pl.forEach((c,i)=>{
+    const v=VISIONS.find(x=>x.id===c.vision)||VISIONS[0];
+    G.players.push({i,name:c.name||'Konzern '+(i+1),av:AV[i],vis:v,pos:0,rep:v.rep,um:v.um,incR:0,
+      blut:0,mr:0,co2:0,alive:true,projects:[],secrets:[],scandals:0,confessed:0,lies:0,km:0});
+  });
+  updateCur();
+}
+function updateCur(){
+  const alive=G.players.filter(p=>p.alive);
+  if(!alive.length){G.cur=null;return;}
+  if(G.turnIdx>=alive.length)G.turnIdx=0;
+  G.cur=alive[G.turnIdx];
+}
+const cur=()=>G&&G.cur;
+function logDec(p,tag,label){if(!G)return;G.roundLog.push({p:p.name||'?',tag,label});}
 
-addEventListener('mousemove', e => {
-  if (document.pointerLockElement !== canvas) return;
-  player.yaw   -= e.movementX * 0.002;
-  player.pitch -= e.movementY * 0.002;
-  player.pitch = Math.max(-Math.PI/2+0.01, Math.min(Math.PI/2-0.01, player.pitch));
-});
+/* ============================================================ SETUP */
+let setupN=3, setupRounds=10, setupAfb='alle';
+function buildSetup(){
+  $('#setupOv').innerHTML=`
+  <div class="modal setup"><div class="s-inner">
+    <div class="leit"><i data-lucide="smartphone"></i>Das Brettspiel zur globalen Lieferkette · 2–6 Spieler:innen · ab 12 Jahren</div>
+    <h1>SMART<b>🩸</b>POLY</h1>
+    <div class="intro">Ein Smartphone legt rund <b style="color:var(--gold)">60.000 km</b> zurück, bevor es in deiner Tasche landet. Ihr führt einen Handy-Konzern über <b>28 Stationen</b> durch <b style="color:#f0b44c">Entwicklung</b>, <b style="color:#ff5964">Abbau</b>, <b style="color:#ff8a4a">Produktion</b> und <b style="color:#5ad489">Verkauf & Recycling</b> – in 21 Ländern auf der Lieferketten-Karte. Gezahlt wird mit <b>Reputation</b>, überlebt wird mit <b>Umsatz</b>, und jede Entscheidung hinterlässt <b>Blut</b> und <b>CO₂</b>.</div>
+    <div class="facts">
+      <span class="fact-chip">💶 Startkapital: 500 k€</span>
+      <span class="fact-chip">🩸 ~70 % des Kobalts aus der DR Kongo</span>
+      <span class="fact-chip">🌍 1 Smartphone ≈ 42–57 kg CO₂e</span>
+      <span class="fact-chip">♻️ 2022: 62 Mio. t E-Waste, nur 22,3 % recycelt</span>
+      <span class="fact-chip">📱 167 Mio. Alt-Handys in deutschen Schubladen</span>
+    </div>
+    <div class="slabel">Anzahl Spieler:innen</div>
+    <div class="seg" id="segN">${[2,3,4,5,6].map(n=>`<button class="${n===3?'on':''}" onclick="setN(${n})">${n}</button>`).join('')}</div>
+    <div class="slabel">Runden (je 1× dran pro Spieler:in)</div>
+    <div class="seg" id="segR">${[[6,'kurz'],[8,'mittel'],[10,'lang'],[12,'Seminar']].map(([n,l])=>`<button class="${n===10?'on':''}" onclick="setR(${n})">${n} · ${l}</button>`).join('')}</div>
+    <div class="slabel">AFB-Differenzierung (Anforderungsbereiche)</div>
+    <div class="seg" id="segA">
+      <button class="on" onclick="setA('alle')">Alle 3 Stufen (I · II · III)</button>
+      <button onclick="setA('drei')">Nur AFB III</button>
+      <button onclick="setA('wechsel')">Stufen im Wechsel</button>
+    </div>
+    <div class="slabel">Konzerne gründen</div>
+    <div id="prows"></div>
+    <div class="slabel">Regelwerk</div>
+    <div class="rulesbox" id="rulesBox"></div>
+    <button class="btn small ghost" style="margin-top:8px" onclick="document.getElementById('rulesBox').classList.toggle('open');setTimeout(renderIcons,50)"><i data-lucide="scroll-text"></i>Regeln ein-/ausblenden</button>
+    <div style="margin-top:20px;display:flex;gap:9px;flex-wrap:wrap">
+      <button class="btn big" onclick="startGame()"><i data-lucide="rocket"></i>SPIEL STARTEN</button>
+      <button class="btn ghost" onclick="showQuellen()"><i data-lucide="book-open"></i>Quellen</button>
+    </div>
+    <div class="credit"><b style="color:var(--mut)">Bearbeitungshinweis:</b> In VS Code bearbeitet. Mit KI bearbeitet (WICHTIG: nicht erstellt).<br>Alle Fakten im Spiel sind mit Quellen belegt – siehe Quellenverzeichnis.</div>
+  </div></div>`;
+  $('#rulesBox').innerHTML=rulesHTML();
+  setN(3);renderIcons();
+}
+function setN(n){setupN=n;$$('#segN button').forEach(b=>b.classList.toggle('on',+b.textContent===n));renderProws();}
+function setR(n){setupRounds=n;$$('#segR button').forEach(b=>b.classList.toggle('on',b.textContent.startsWith(n+' ')));}
+function setA(m){setupAfb=m;$$('#segA button').forEach((b,i)=>b.classList.toggle('on',['alle','drei','wechsel'][i]===m));}
+function renderProws(){
+  $('#prows').innerHTML=Array.from({length:setupN},(_,i)=>`
+   <div class="prow">
+     <input id="pname${i}" maxlength="14" placeholder="Konzern ${i+1}" value="Konzern ${i+1}">
+     <select id="pvis${i}">${VISIONS.map((v,k)=>`<option value="${v.id}" ${k===i%4?'selected':''}>${v.icon} ${v.name} – ${v.desc}</option>`).join('')}</select>
+   </div>`).join('');
+}
+function rulesHTML(){
+ return `<ul>
+ <li><b>Spielbrett:</b> 28 Felder auf 4 Straßen – <b>Entwicklung</b>, <b>Abbau</b>, <b>Produktion</b>, <b>Verkauf & Recycling</b>. Jedes Feld gehört zu einem <b>Land</b> und erscheint auf der Lieferketten-Karte.</li>
+ <li><b>Startkapital:</b> 500.000 € Umsatz. Bei 0 €: <b>Insolvenz</b>, du scheidest aus (deine Felder gehen zurück an den Markt).</li>
+ <li><b>Währung:</b> Reputation (REP, 0–100). Projekte kosten REP. Bei 0 REP: Shitstorm (−100 k€, REP auf 20).</li>
+ <li><b>Steuerung:</b> Unten in der Leiste – <b>1 Würfeln → 2 Entscheiden → 3 Zug beenden</b>. Der jeweils nächste Schritt leuchtet. Tastatur: <b>Leertaste</b> = würfeln, <b>Enter</b> = Zug beenden.</li>
+ <li><b>Entscheidungen:</b> Jedes Projekt zeigt die Folgen farbig – <span style="color:#5ad489">grün = gut</span>, <span style="color:#ff8090">rot = schlecht</span>, <span style="color:#f0b44c">gelb = Risiko</span>. Werte: ⭐ Reputation, 💶 Umsatz, 🧍 Menschenrechte, 🌫️ CO₂, 🩸 Blut.</li>
+ <li><b>Fremde Projekte:</b> −3 REP an die Besitzerin, sie erhält +3 REP und +50 k€ Lizenzgebühr.</li>
+ <li><b>🕶️ Heimlich:</b> erst wenig Strafe, aber Journalist:in, Ereignisse und Pressekonferenz können es aufdecken → deutlich höhere Zusatzstrafe + Skandal.</li>
+ <li><b>Pressekonferenz:</b> Lügen (riskant) oder gestehen (halbe Strafe, +Respekt).</li>
+ <li><b>Kundenstimmung:</b> Unter 20 → Boykott, alle verlieren Umsatz.</li>
+ <li><b>Nach jeder 2. Runde:</b> AFB-Fragen zu genau euren Entscheidungen (Stufe I–III). Erst mündlich besprechen, dann weiterspielen.</li>
+ <li><b>Sieg:</b> Nach der letzten Runde gewinnt der überlebende Konzern mit dem besten Gewissen: REP + Fair-Boni − Blut- und Skandal-Strafen.</li>
+ <li><b>Quellen:</b> Jedes Feld nennt einen belegten Fakt mit Quelle. Vollständig im Quellenverzeichnis.</li></ul>`;
+}
+function showRules(){openInfo(`<div class="m-head"><div class="ico">📜</div><div><h2>REGELWERK</h2><div class="sec">Smartopoly · Kurzfassung</div></div></div><div class="m-body">${rulesHTML()}</div><div class="m-foot"><button class="btn" onclick="closeInfo()"><i data-lucide="check"></i>Verstanden</button></div>`);}
+function showHelp(){
+  const p=cur();const ph=G?G.phase:-1;
+  const txt=['<b>1 · WÜRFELN:</b> Tippe auf „WÜRFELN" (oder Leertaste). Deine Figur zieht die Augenzahl weiter.',
+             '<b>2 · ZIEHT:</b> Die Figur bewegt sich über die Lieferkette. Kurz warten.',
+             '<b>3 · ENTSCHEIDEN:</b> Ein Fenster öffnet sich. Lies Optionen, farbige Konsequenzen und Quelle. Wähle – oder zieh weiter.',
+             '<b>4 · ZUG BEENDEN:</b> Tippe auf „Zug beenden" (oder Enter). Der nächste Konzern ist dran.'];
+  openInfo(`<div class="m-head"><div class="ico">🧭</div><div><h2>STEUERUNG</h2><div class="sec">${p?'Am Zug: '+p.av+' '+p.name:'Spiel läuft nicht'}</div></div></div>
+  <div class="m-body"><p style="color:var(--mut);font-size:13px">Die Leiste unten zeigt immer, welcher Schritt als Nächstes kommt. Der leuchtende Button ist der richtige.</p>
+  ${txt.map((t,i)=>`<div style="padding:9px 11px;border-radius:10px;margin-bottom:7px;border:1px solid ${i===ph?'rgba(255,46,77,.6)':'rgba(255,255,255,.1)'};background:${i===ph?'rgba(255,46,77,.14)':'rgba(255,255,255,.03)'};font-size:13px">${t}</div>`).join('')}
+  <div class="real"><span class="rico">💡</span><span><b>Mobile/Tablet:</b> Oben kannst du zwischen <b>Spielbrett</b>, <b>Lieferketten-Karte</b> und <b>Konzerne & Log</b> wechseln. Tippe ein Feld an, um Land, Fakt und Quelle zu sehen.</span></div>
+  <div class="real"><span class="rico">⌨️</span><span><b>Tastatur:</b> Leertaste = würfeln · Enter = Zug beenden · B = Brett · M = Karte · L = Logbuch · R = Regeln · Q = Quellen · H = Hilfe · ESC = Info schließen</span></div></div>
+  <div class="m-foot"><button class="btn" onclick="closeInfo()"><i data-lucide="check"></i>Alles klar</button></div>`);
+}
+function startGame(){
+  const pl=Array.from({length:setupN},(_,i)=>({name:($('#pname'+i).value||'Konzern '+(i+1)).trim(),vision:$('#pvis'+i).value}));
+  newGame({pl,rounds:setupRounds,afbMode:setupAfb});
+  $('#setupOv').classList.add('hidden');
+  buildBoard();buildMap();updateAll();
+  headline('MARKTERÖFFNUNG: '+G.players.map(p=>p.name).join(' · ')+' starten mit je 500 k€.');
+  startTurn();
+}
+function setView(v){document.body.dataset.mview=v;$$('#viewTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));fitDock();}
 
-// Schießen
-const raycaster = new THREE.Raycaster();
-const muzzleFlash = new THREE.PointLight(0xffaa00, 0, 10);
-camera.add(muzzleFlash);
-muzzleFlash.position.set(0.3,-0.2,-1);
-scene.add(camera);
+/* ============================================================ BOARD */
+function buildBoard(){
+  const board=$('#board'),hub=board.querySelector('.hub');
+  board.querySelectorAll('.field,.token').forEach(e=>e.remove());
+  F.forEach((f,i)=>{
+    const sec=SECTORS[f.sec]||SECTORS.start;
+    const d=document.createElement('div');
+    d.className='field'+((f.t==='corner'||f.t==='sp')?' corner':'');
+    d.id='f'+i;d.style.setProperty('--sc',sec.c);
+    d.style.gridArea=`${POS[i][1]} / ${POS[i][0]} / ${POS[i][1]+1} / ${POS[i][0]+1}`;
+    d.onclick=()=>fieldInfo(i);
+    d.innerHTML=`<div class="f-flag">${f.land?f.land.split(' ')[0]:''}</div>
+      <div class="f-ico">${f.icon}</div><div class="f-nm">${f.name}</div><div class="f-sub">${f.ort||f.sub}</div>
+      ${f.cost?`<div class="f-cost">${f.cost} REP</div>`:''}<div class="own" id="own${i}"></div>`;
+    board.insertBefore(d,hub);
+  });
+  G.players.forEach(p=>{const t=document.createElement('div');t.className='token';t.id='tk'+p.i;t.textContent=p.av;board.appendChild(t);});
+  placeTokens();renderJourney();renderRouteList();
+}
+function cellCenter(i){const c=POS[i];return{x:((c[0]-0.5)/8)*100,y:((c[1]-0.5)/8)*100};}
+function placeTokens(){
+  const byPos={};
+  G.players.filter(p=>p.alive).forEach(p=>{(byPos[p.pos]=byPos[p.pos]||[]).push(p);});
+  Object.values(byPos).forEach(list=>list.forEach((p,k)=>{
+    const c=cellCenter(p.pos),off=list.length>1?(k-(list.length-1)/2)*2.4:0;
+    const t=$('#tk'+p.i);if(t){t.style.left=(c.x+off)+'%';t.style.top=(c.y+off*0.6)+'%';}
+  }));
+  $$('.field').forEach(f=>f.classList.remove('active'));
+  const c=cur();if(c){const f=$('#f'+c.pos);if(f)f.classList.add('active');G.visited.add(c.pos);}
+  markOwners();
+}
+function markOwners(){
+  F.forEach((f,i)=>{
+    const el=$('#own'+i);if(!el)return;
+    if(f.owner===undefined){el.textContent='';el.className='own';return;}
+    const p=G.players[f.owner];const pr=p.projects.find(x=>x.f===i);
+    const o=pr?F[pr.f].opts[pr.o]:null;
+    el.className='own '+(o?(o.heim&&!pr.disc?'sec':o.fair?'fair':'bad'):'');
+    el.textContent=o?(o.heim&&!pr.disc?'🕶':o.fair?'🌱':'🩸'):'●';
+    el.title=p.name;
+  });
+}
+function renderJourney(){
+  const p=cur();const sec=p?F[p.pos].sec:'start';
+  let html='';
+  STRASSE.forEach((k,i)=>{
+    const on=k.sec===sec;
+    html+=`<i class="stage ${on?'on':''}" style="${on?`color:${k.c};border-color:${k.c};background:${k.c}22`:''}">${k.ic} ${k.short}</i>`;
+    if(i<STRASSE.length-1)html+=`<i class="sep"><i data-lucide="chevron-right"></i></i>`;
+  });
+  html+=`<i class="sep"><i data-lucide="chevron-right"></i></i><i class="stage ${sec==='sp'?'on':''}" style="${sec==='sp'?`color:${SECTORS.sp.c};border-color:${SECTORS.sp.c};background:${SECTORS.sp.c}22`:''}">🌐 ÖFFENTLICHKEIT</i>`;
+  $('#journey').innerHTML=html;renderIcons();
+}
+function flagOf(f){return f.land?f.land.split(' ')[0]:'';}
+function fieldInfo(i){
+  const f=F[i],sec=SECTORS[f.sec]||SECTORS.start;
+  const owner=f.owner!==undefined?G.players[f.owner]:null;
+  const pr=owner?owner.projects.find(x=>x.f===i):null;
+  const o=pr?F[pr.f].opts[pr.o]:null;
+  openInfo(`<div class="m-head"><div class="ico">${f.icon}</div><div><h2>${f.name}</h2>
+   <div class="sec" style="color:${sec.c}">Feld ${i} · ${sec.n}${f.sub?' · '+f.sub:''}</div>
+   ${f.land?`<div class="geo">${f.land} · ${f.ort||''}</div>`:''}</div></div>
+  <div class="m-body">
+   ${f.real?`<div class="real"><span class="rico">💡</span><span>${f.real}</span></div>${quelle(f.src)}`:`<div class="real"><span class="rico">ℹ️</span><span>${f.t==='projekt'?'Projektstation der Lieferkette.':'Öffentlichkeits- bzw. Ereignisfeld.'}</span></div>`}
+   ${owner?`<div style="margin-top:12px"><b style="color:${sec.c}">Im Besitz von ${owner.av} ${owner.name}</b><br>
+     Entscheidung: <b>${o?o.l:'–'}</b> ${o?(o.fair?'🌱':o.heim?(pr.disc?'‼ aufgedeckt':'🕶 heimlich'):'🩸'):''}<br>
+     <span style="font-family:'IBM Plex Mono';font-size:11px;color:var(--mut)">${o?[o.rep?fxr(o.rep,'REP'):'',o.umR?mio(o.umR)+'/Runde':'',o.mr?fxr(o.mr,'Menschenrechte'):'',o.co2?kg(o.co2)+' CO₂':''].filter(Boolean).join(' · '):''}</span></div>`
+     :f.t==='projekt'?`<div style="margin-top:12px;color:var(--mut)">Noch frei. Kosten: <b style="color:var(--gold)">${f.cost} REP</b>${f.opts?` · ${f.opts.length} Entscheidungsmöglichkeiten`:''}</div>`:''}
+   ${f.opts?`<div style="margin-top:12px"><div style="font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.2em;color:var(--mut);margin-bottom:6px">MÖGLICHE ENTSCHEIDUNGEN</div>
+     ${f.opts.map(x=>`<div style="font-size:12.5px;margin-bottom:8px"><b>${x.fair?'🌱':x.heim?'🕶':'🩸'} ${x.l}</b><br><span style="color:var(--mut)">${x.d}</span>${fxChips(x)}</div>`).join('')}</div>`:''}
+  </div>
+  <div class="m-foot">${f.geo?`<button class="btn ghost" onclick="closeInfo();setView('map');focusMarker(${i})"><i data-lucide="map-pin"></i>Auf Karte zeigen</button>`:''}<button class="btn" onclick="closeInfo()"><i data-lucide="check"></i>Schließen</button></div>`);
+}
+function renderRouteList(){
+  $('#routeList').innerHTML=F.map((f,i)=>{
+    const sec=SECTORS[f.sec]||SECTORS.start;const owner=f.owner!==undefined?G.players[f.owner]:null;
+    const pr=owner?owner.projects.find(x=>x.f===i):null;
+    const o=pr?F[pr.f].opts[pr.o]:null;
+    return `<div class="routeitem" style="--sc:${sec.c}" onclick="fieldInfo(${i})" onmouseenter="hotField(${i},1)" onmouseleave="hotField(${i},0)">
+      <span class="ri-n">${i}</span><span>${f.icon}</span>
+      <span class="ri-nm">${flagOf(f)} ${f.name}</span>
+      <span class="ri-ow">${owner?(o?(o.fair?'🌱':o.heim?'🕶':'🩸')+' ':'')+owner.av:'frei'}</span></div>`;
+  }).join('');
+}
+function hotField(i,on){const el=$('#f'+i);if(el)el.classList.toggle('hot',!!on);const mk=document.querySelector(`.mk[data-i="${i}"]`);if(mk)mk.classList.toggle('on',!!on);}
 
-addEventListener('mousedown', e => {
-  if (document.pointerLockElement !== canvas) return;
-  if (e.button !== 0) return;
-  shoot();
-});
-
-function shoot(){
-  muzzleFlash.intensity = 3;
-  setTimeout(()=>muzzleFlash.intensity=0, 60);
-  raycaster.setFromCamera(new THREE.Vector2(0,0), camera);
-  // Treffer gegen Gegner-Bounding-Spheres
-  let closest = null, closestT = Infinity;
-  for (let i=0;i<ENEMY_COUNT;i++){
-    const e = enemyState[i];
-    if (!e.alive) continue;
-    const sphere = new THREE.Sphere(e.pos, 0.9);
-    const t = raycaster.ray.intersectSphere(sphere, new THREE.Vector3());
-    if (t){
-      const d = t.distanceTo(camera.position);
-      if (d < closestT){ closestT = d; closest = i; }
-    }
-  }
-  if (closest !== null){
-    const e = enemyState[closest];
-    e.hp -= 1;
-    e.hitFlash = 1;
-    if (e.hp <= 0){
-      e.alive = false;
-      setTimeout(()=>spawnEnemy(e), 3000);
-    }
-  }
+/* ============================================================ KARTE */
+const MASK=[
+'..............#########.#########.....####......############............',
+'.............####################.....####....##############............',
+'............#####################......####....#########################',
+'...##############################.....##################################',
+'..################################...###################################',
+'...#########################...###...###################################',
+'...#######################........#####################################.',
+'..........################........#################################.....',
+'...........#############..........################################......',
+'...........############...........####.###########################......',
+'...........###########............######.########################.......',
+'............#########.............###########################.###.......',
+'..............#######...........#############################...........',
+'..............########..........################.############...........',
+'................####............################..########..##..........',
+'..................#######.......###############...###..###..##..........',
+'....................##########...##############...###..######...........',
+'....................#######.......#############........######.#####.....',
+'...................###########.......########...........###########.....',
+'....................#########.........#########..........###..#####.....',
+'....................#########.........#########...........#########.....',
+'......................#######.........#########...........#########.....',
+'......................######..........########............#########.....',
+'.....................######............####.##............#########.....',
+'.....................#####.............####................########...##',
+'.....................####..................................########..###',
+'.....................###.............................................###',
+'.....................###.............................................##.',
+'.....................##.................................................',
+'......................###...............................................'];
+function buildMap(){
+  const CW=10,CH=10;let land='';
+  MASK.forEach((row,y)=>{for(let x=0;x<72;x++){if(row[x]==='#'){const px=x*CW+2,py=y*CH+2;land+=`M${px} ${py}h6v6h-6z`;}}});
+  land+=`M0 292h720v8H0z`;
+  const geo=F.map((f,i)=>({i,f})).filter(o=>o.f.geo);
+  const route=geo.map(o=>`${(o.f.geo[0]/100*720).toFixed(1)},${(o.f.geo[1]/100*300).toFixed(1)}`).join(' ');
+  const markers=geo.map(o=>{
+    const cx=(o.f.geo[0]/100*720).toFixed(1),cy=(o.f.geo[1]/100*300).toFixed(1);
+    const c=(SECTORS[o.f.sec]||SECTORS.start).c;
+    return `<g class="mk" data-i="${o.i}" transform="translate(${cx},${cy})" style="color:${c}"
+      onmouseenter="hotField(${o.i},1);mapInfo(${o.i})" onmouseleave="hotField(${o.i},0)" onclick="fieldInfo(${o.i})">
+      <circle class="hit" r="14"></circle>
+      <circle class="dot" r="4.6" fill="${c}" stroke="rgba(10,2,5,.9)" stroke-width="1.4" id="mkd${o.i}"></circle>
+      <text class="fl" y="-9">${flagOf(o.f)}</text></g>`;
+  }).join('');
+  $('#map').innerHTML=`
+   <defs><radialGradient id="mg" cx="50%" cy="20%"><stop offset="0%" stop-color="rgba(168,15,43,.28)"/><stop offset="100%" stop-color="rgba(8,2,4,0)"/></radialGradient></defs>
+   <rect width="720" height="300" fill="url(#mg)"/>
+   <g stroke="rgba(255,140,160,.07)" stroke-width="1">
+     ${[60,120,180,240,300,360,420,480,540,600,660].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="300"/>`).join('')}
+     ${[50,100,150,200,250].map(y=>`<line x1="0" y1="${y}" x2="720" y2="${y}"/>`).join('')}
+   </g>
+   <path d="${land}" fill="rgba(255,120,140,.16)"/>
+   <line x1="0" y1="150" x2="720" y2="150" stroke="rgba(240,180,76,.28)" stroke-width="1" stroke-dasharray="4 6"/>
+   <text x="6" y="146" fill="rgba(240,180,76,.55)" font-size="8" font-family="IBM Plex Mono, monospace">ÄQUATOR</text>
+   <polyline points="${route}" fill="none" stroke="rgba(255,46,77,.5)" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round"/>
+   ${markers}
+   <text x="360" y="297" text-anchor="middle" fill="rgba(200,150,160,.5)" font-size="9" font-family="IBM Plex Mono, monospace">ROUTE EINES SMARTPHONES · ${geo.length} LÄNDER-STATIONEN</text>`;
+}
+function mapInfo(i){
+  const f=F[i],sec=SECTORS[f.sec]||SECTORS.start;
+  const owner=f.owner!==undefined?G.players[f.owner]:null;
+  const pr=owner?owner.projects.find(x=>x.f===i):null;
+  const o=pr?F[pr.f].opts[pr.o]:null;
+  $('#mapInfo').innerHTML=`<b style="color:${sec.c}">${f.icon} ${f.land} · ${f.ort||f.sub}</b><br>
+   <span style="font-family:'IBM Plex Mono';font-size:10.5px;color:var(--mut)">${sec.n.toUpperCase()} · Feld ${i}</span><br>
+   ${f.real?`<span style="font-size:11.5px;color:#ffd7dd">${f.real}</span><br>`:''}
+   ${owner?`<span style="font-size:11.5px">${owner.av} <b>${owner.name}</b>: ${o?o.l:'–'} ${o?(o.fair?'🌱':o.heim?'🕶':'🩸'):''}</span>`:'<span style="font-size:11.5px;color:var(--dim)">Station noch frei</span>'}`;
+}
+function focusMarker(i){
+  const mk=document.querySelector(`.mk[data-i="${i}"]`);if(!mk)return;
+  mk.classList.add('on');mapInfo(i);setTimeout(()=>mk.classList.remove('on'),2600);
+  const wrap=document.querySelector('.mapwrap');if(wrap)wrap.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
-// =========================================================
-//  HAUPTLOOP
-// =========================================================
-let last = performance.now();
-let fpsAcc = 0, fpsFrames = 0, fpsTimer = 0;
-
-function animate(){
-  requestAnimationFrame(animate);
-  const now = performance.now();
-  let dt = (now-last)/1000;
-  if (dt>0.1) dt = 0.1;
-  last = now;
-
-  // Bewegung
-  const speed = (keys['ShiftLeft']?10:5);
-  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-  const move = new THREE.Vector3();
-  if (keys['KeyW']) move.add(fwd);
-  if (keys['KeyS']) move.sub(fwd);
-  if (keys['KeyD']) move.add(right);
-  if (keys['KeyA']) move.sub(right);
-  if (move.lengthSq()>0) move.normalize().multiplyScalar(speed*dt);
-
-  camera.position.x += move.x;
-  camera.position.z += move.z;
-
-  // Höhe folgen (Terrain)
-  const groundY = getHeight(camera.position.x, camera.position.z) + 2;
-  camera.position.y += (groundY - camera.position.y) * Math.min(1, dt*8);
-
-  // Rotation
-  camera.rotation.order = 'YXZ';
-  camera.rotation.y = player.yaw;
-  camera.rotation.x = player.pitch;
-
-  // Chunks
-  updateChunks();
-  updateEnemies(dt);
-
-  // HUD
-  fpsFrames++; fpsTimer += dt;
-  if (fpsTimer >= 0.5){
-    document.getElementById('fps').textContent = Math.round(fpsFrames/fpsTimer);
-    fpsFrames = 0; fpsTimer = 0;
+/* ============================================================ HUD */
+function updateAll(){
+  if(!G)return;
+  const p=cur();
+  $('#roundChip').innerHTML=`<i data-lucide="calendar"></i>Runde ${G.round}/${G.maxRounds}`;
+  $('#roundDots').innerHTML=Array.from({length:G.maxRounds},(_,i)=>{
+    const r=i+1;return `<b class="${r===G.round?'now':r<G.round?'done':''}">${r}</b>`;}).join('');
+  $('#stimmungVal').textContent=G.stimmung+'/100';
+  $('#stimmungBar').style.width=G.stimmung+'%';
+  const gb=G.players.reduce((a,b)=>a+b.blut,0);
+  $('#blutGesamt').textContent=gb;$('#blutBar').style.width=clamp(gb*4,0,100)+'%';
+  const gc=G.players.reduce((a,b)=>a+b.co2,0);
+  $('#co2Gesamt').textContent=gc+' kg';$('#co2Bar').style.width=clamp(gc/3,0,100)+'%';
+  $('#turnChip').innerHTML=p?`<i data-lucide="pointer"></i>Am Zug: <b style="color:var(--blood)">${p.av} ${p.name}</b> · ${p.vis.icon} ${p.vis.name}`:'<i data-lucide="loader"></i>Setup …';
+  $('#hubBlood').textContent=p?`🩸 Blut ${p.blut} · 🧍 Menschenrechte ${fxr(p.mr)} · 🌫️ CO₂ +${p.co2} kg`:'';
+  $('#hubStats').innerHTML=p?`<b>⭐ REP ${p.rep}</b><b>💶 ${fmtU(p.um)}</b><b>➕ ${fmtU(Math.max(0,0.10+p.incR))}/Runde</b><b>📁 Akten ${p.secrets.length}</b><b>🚩 Stationen ${p.projects.length}</b>`:'';
+  renderPlayers();renderJourney();placeTokens();renderRouteList();renderDock();
+  F.forEach((f,i)=>{if(f.geo){const d=$('#mkd'+i);if(d){const own=f.owner!==undefined;d.setAttribute('r',own?'6.4':'4.6');d.setAttribute('stroke',own?'rgba(255,235,240,.9)':'rgba(10,2,5,.9)');}}});
+  renderIcons();fitDock();
+}
+function renderDock(){
+  const p=cur();
+  if(!p){$('#dockName').textContent='Spiel beendet';$('#dockSub').textContent='–';}
+  else{
+    $('#dockAv').textContent=p.av;
+    $('#dockName').textContent=p.name+' · '+p.vis.icon;
+    $('#dockSub').textContent=`⭐ ${p.rep} REP · 💶 ${fmtU(p.um)} · 🩸 ${p.blut} · 🌫️ ${p.co2} kg`;
   }
-  document.getElementById('pos').textContent =
-    `${camera.position.x.toFixed(0)}, ${camera.position.z.toFixed(0)}`;
-  document.getElementById('hp').textContent = Math.max(0, Math.floor(player.hp));
+  const notes=['Jetzt würfeln: Leertaste oder Button. Danach öffnet sich die Entscheidung.',
+               'Figur zieht über die Lieferkette …',
+               'Entscheidung treffen: Lies Optionen, Konsequenzen und Quelle im Fenster.',
+               'Zug beenden: Enter oder Button. Danach ist der nächste Konzern dran.'];
+  $('#dockNote').textContent=G.over?'Spiel beendet – Auswertung ansehen.':(notes[G.phase]||'');
+  for(let i=1;i<=3;i++){
+    const el=$('#st'+i);el.classList.remove('on','done');
+    const target=(G.phase===0||G.phase===1)?1:G.phase===2?2:3;
+    if(i<target)el.classList.add('done');
+    if(i===target&&!G.over)el.classList.add('on');
+  }
+}
+function setPhase(n){
+  if(!G)return;
+  G.phase=n;
+  const r=$('#rollBtn'),e=$('#endBtn');
+  r.disabled=!(n===0&&!G.lock&&!G.over);e.disabled=!(n===3&&!G.over);
+  r.classList.toggle('next',n===0&&!G.lock&&!G.over);e.classList.toggle('next',n===3&&!G.over);
+  renderDock();renderIcons();
+}
+function renderPlayers(){
+  $('#players').innerHTML=G.players.map(p=>{
+    const on=cur()===p;
+    const chips=p.projects.map(pr=>{const o=F[pr.f].opts[pr.o],f=F[pr.f];
+      const cls=o.heim&&!pr.disc?'sec':o.fair?'fair':'bad';
+      const ic=o.heim&&!pr.disc?'🕶':o.fair?'🌱':'🩸';
+      return `<span class="chip ${cls}" title="${f.name}: ${o.l}">${ic} ${flagOf(f)} ${f.name}${pr.disc?' ‼':''}</span>`;}).join('');
+    return `<div class="pcard ${on?'on':''} ${p.alive?'':'dead'}">
+      <div class="ph"><span class="av">${p.av}</span><div><div class="nm">${p.name}</div><div class="vis">${p.vis.icon} ${p.vis.name}</div></div>
+      ${on&&p.alive?'<span class="badge">AM ZUG</span>':''}${!p.alive?'<span class="badge" style="background:#555;animation:none">INSOLVENT</span>':''}</div>
+      <div class="meter" style="margin-top:7px"><div class="lbl"><span>⭐ REPUTATION</span><span>${p.rep}/100</span></div><div class="bar"><div class="fill" style="width:${p.rep}%"></div></div></div>
+      <div class="stats">
+        <div><span class="lbl2">💶 UMSATZ</span><b>${fmtU(p.um)}</b></div>
+        <div><span class="lbl2">➕ PRO RUNDE</span><b>${fmtU(Math.max(0,0.10+p.incR))}</b></div>
+        <div><span class="lbl2">🧍 MENSCHENRECHTE</span><b style="color:${p.mr<0?'var(--bad)':'var(--good)'}">${fxr(p.mr)}</b></div>
+        <div><span class="lbl2">🩸 BLUT</span><b style="color:var(--blood)">${p.blut}</b></div>
+        <div><span class="lbl2">🌫️ CO₂</span><b>+${p.co2} kg</b></div>
+        <div><span class="lbl2">💥 SKANDALE</span><b>${p.scandals}</b></div>
+      </div>
+      <div class="chips">${chips||'<span style="font-size:10px;color:var(--dim)">noch keine Stationen</span>'}</div>
+      ${p.secrets.length?`<div style="margin-top:6px"><button class="btn small ghost" onclick="showAkten(${p.i})"><i data-lucide="folder-lock"></i>Geheimakten (${p.secrets.length})</button></div>`:''}
+    </div>`;}).join('');
+  renderIcons();
+}
+/* FIX #7: Dock-Höhe messen statt fixer CSS-Variable */
+function fitDock(){const d=$('#dock');if(d)document.body.style.paddingBottom=(d.offsetHeight+16)+'px';}
+window.addEventListener('resize',fitDock);
 
-  skyMat.uniforms.uTime.value = now*0.001;
-
-  renderer.render(scene, camera);
+/* ============================================================ MODALS */
+function openModal(html){$('#modalBox').innerHTML=html;$('#ov').classList.remove('hidden');setTimeout(renderIcons,50);}
+function closeModal(){$('#ov').classList.add('hidden');}
+/* FIX #4: Infos laufen über ein eigenes Overlay und zerstören keine Entscheidungs-Modals */
+function openInfo(html){$('#infoBox').innerHTML=html;$('#ov2').classList.remove('hidden');setTimeout(renderIcons,50);}
+function closeInfo(){$('#ov2').classList.add('hidden');}
+function headline(txt){
+  if(!G)return;
+  const t=$('#ticker'),s=document.createElement('span');s.textContent='🗞 '+txt;t.prepend(s);
+  while(t.children.length>4)t.lastChild.remove();
+  const li=document.createElement('li');li.innerHTML='<b>R'+G.round+'</b> · '+txt;
+  $('#log').prepend(li);while($('#log').children.length>40)$('#log').lastChild.remove();
 }
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+/* ============================================================ KONSEQUENZ-CHIPS (FIX #2) */
+function chip(cls,k,v){return `<span class="fxc ${cls}"><span class="k">${k}</span><span class="v">${v}</span></span>`;}
+function fxChips(o){
+  const c=[];
+  if(o.rep)c.push(chip(o.rep>0?'good':'bad','⭐ Reputation',fxr(o.rep,'REP')));
+  if(o.umR)c.push(chip(o.umR>0?'good':'bad','💶 Umsatz / Runde',mio(o.umR)));
+  if(o.umNow)c.push(chip(o.umNow>0?'good':'bad','💶 Umsatz sofort',mio(o.umNow)));
+  if(o.mr)c.push(chip(o.mr>0?'good':'bad','🧍 Menschenrechte',fxr(o.mr)));
+  if(o.co2)c.push(chip(o.co2<0?'good':'bad','🌫️ CO₂',kg(o.co2)));
+  if(o.blut)c.push(chip('bad','🩸 Blutbilanz','+'+o.blut+' ≈ '+o.blut*75+' ml'));
+  if(o.heim&&o.risk)c.push(chip('warn','🕶 Strafe bei Entdeckung','−'+o.risk+' REP'));
+  return `<span class="fxs">${c.join('')}</span>`;
+}
+function netLine(o){
+  const now=o.umNow||0,per=o.umR||0,mr=o.mr||0,co2=o.co2||0,rep=o.rep||0;
+  const geld=per?mio(per)+'/Runde':(now?'–':'±0');
+  return `<div class="netline">→ <b class="${(per+now)>=0?'g':'r'}">Kasse</b>: ${now?mio(now)+' sofort · ':''}${geld}
+   &nbsp;·&nbsp; <b class="${mr>=0?'g':'r'}">Menschen</b>: ${fxr(mr)}
+   &nbsp;·&nbsp; <b class="${co2<=0?'g':'r'}">Klima</b>: ${kg(co2)}
+   &nbsp;·&nbsp; <b class="${rep>=0?'g':'r'}">Ruf</b>: ${fxr(rep,'REP')}</div>`;
+}
+
+/* ============================================================ WIRTSCHAFT */
+function addUmsatz(p,d){p.um=r3(p.um+d);checkInsolvenz(p);}
+function payRep(from,to,amt){from.rep=clamp(from.rep-amt,0,100);to.rep=clamp(to.rep+amt,0,100);}
+function addRep(p,d){
+  if(d>0&&p.vis.id==='fair')d+=3;
+  p.rep=clamp(p.rep+d,0,100);
+  if(p.rep<=0){addUmsatz(p,-0.1);p.rep=20;headline('SHITSTORM bei '+p.name+'! −100 k€, Reputation auf 20.');}
+}
+function checkInsolvenz(p){
+  if(p.alive&&p.um<=0){
+    p.alive=false;p.um=0;
+    F.forEach((f,i)=>{if(f.owner===p.i){f.owner=undefined;p.projects=p.projects.filter(x=>x.f!==i);}});
+    p.incR=0;p.secrets=[];
+    logDec(p,'insolvenz','Insolvenz');
+    headline('💥 INSOLVENZ: '+p.name+' ist wirtschaftlich gecrasht!');
+    openModal(`<div class="m-head"><div class="ico">💥</div><div><h2>INSOLVENZ</h2><div class="sec">${p.name} scheidet aus</div></div></div>
+      <div class="m-body"><div class="headline">WIRTSCHAFTLICH GECRASHT</div>
+      <p><b>${p.name}</b> – dein Umsatz ist auf 0 gefallen. Die Banken ziehen den Stecker, die Fabrikhallen sind still. Deine Stationen gehen zurück an den Markt. Die Leitfrage musst du nun von draußen beantworten.</p>
+      <div class="real"><span class="rico">💡</span><span>In der Realwirtschaft treffen Insolvenzen zuerst die Beschäftigten – nicht das Management.</span></div></div>
+      <div class="m-foot"><button class="btn" onclick="afterInsolvenz()"><i data-lucide="arrow-right"></i>Weiter</button></div>`);
+    setPhase(3);$('#endBtn').disabled=true;
+  }
+}
+function afterInsolvenz(){
+  closeModal();
+  const alive=G.players.filter(p=>p.alive);
+  if(alive.length<=1){endGame();return;}
+  G.turnIdx=G.turnIdx%alive.length;
+  updateCur();updateAll();
+  if(!G.over)startTurn();
+}
+
+/* ============================================================ ZUG-ABLAUF */
+function startTurn(){
+  if(!G||G.over)return;
+  updateCur();
+  if(!G.cur){endGame();return;}
+  G.lock=false;updateAll();setPhase(0);
+}
+function rollDice(){
+  if(!G||G.lock||!cur()||G.phase!==0||G.over)return;
+  G.lock=true;$('#rollBtn').disabled=true;$('#endBtn').disabled=true;
+  $('#rollBtn').classList.remove('next');
+  G.phase=1;renderDock();
+  const faces=['⚀','⚁','⚂','⚃','⚄','⚅'],dice=$('#dice');
+  dice.classList.add('rolling');
+  const val=1+rnd(6);let n=0;
+  const iv=setInterval(()=>{dice.textContent=pick(faces);if(++n>11){clearInterval(iv);dice.classList.remove('rolling');dice.textContent=faces[val-1];move(val);}},70);
+}
+function move(steps){
+  const p=cur();if(!p)return;
+  p.km+=steps*3000;
+  const iv=setInterval(()=>{
+    p.pos=(p.pos+1)%N;
+    if(p.pos===0&&steps>1)passStart(p,false);
+    steps--;placeTokens();
+    if(steps<=0){clearInterval(iv);if(p.pos===0)passStart(p,true);setTimeout(()=>arrive(),330);}
+  },240);
+}
+function passStart(p,landed){
+  const fair=p.projects.filter(pr=>F[pr.f].opts[pr.o].fair).length;
+  const bad=p.projects.length-fair;
+  let rep=6+fair*2-bad+(G.stimmung>=70?2:0)+(G.stimmung<=30?-2:0);
+  if(p.vis.id==='green')rep+=Math.floor(Math.max(0,30-p.co2)/15);
+  addRep(p,rep);
+  const base=0.10+p.incR;
+  const gain=r3(base*(0.6+G.stimmung/100*0.8)+(p.vis.id==='turbo'?0.05:0));
+  p.um=r3(p.um+gain); /* FIX #8 */
+  if(landed)addRep(p,4);
+  headline(`${p.name} passiert den Launch-Day: ${fxr(rep,'REP')}, +${fmtU(gain)}.`);
+  if(G.stimmung<20){G.players.filter(x=>x.alive).forEach(x=>addUmsatz(x,-0.05));headline('⚠️ KUNDEN-BOYKOTT! Stimmung im Keller – alle verlieren 50 k€.');}
+  updateAll();
+}
+function arrive(){
+  const p=cur();
+  if(!p)return;
+  if(!p.alive){ /* FIX #6 */ $('#rollBtn').disabled=true;$('#endBtn').disabled=true;updateAll();return; }
+  const i=p.pos,f=F[i];
+  setPhase(2);
+  if(f.t==='corner'){
+    if(f.kind==='launch'){afterAction(`🚀 <b>Launch-Day!</b> Dein Marktstart spült Bonus-Reputation in die Kasse.<div class="real" style="margin-top:12px"><span class="rico">💶</span><span>Einkommen pro Runde = <b>0,10 Mio € + ${fmtU(p.incR)}</b> aus deinen Stationen, mal Kundenstimmungs-Faktor <b>${de((0.6+G.stimmung/100*0.8).toFixed(2))}</b>.</span></div>`);return;}
+    drawCard(f.deck||'global');return;
+  }
+  if(f.t==='ereignis'){drawCard(f.sec);return;}
+  if(f.t==='sp'){specialField(f);return;}
+  if(f.owner===undefined){offerProject(i);return;}
+  if(f.owner===p.i){addRep(p,2);afterAction(`🔁 <b>Synergie!</b> Deine eigene Station „${f.name}" in ${f.ort} stärkt dir den Rücken: +2 REP.`);return;}
+  const owner=G.players[f.owner];
+  if(!owner||!owner.alive){f.owner=undefined;offerProject(i);return;}
+  payRep(p,owner,3);owner.um=r3(owner.um+0.05);
+  headline(`${p.name} zahlt Lizenz an ${owner.name} (−3 REP, +50 k€).`);
+  afterAction(`🤝 <b>Fremde Infrastruktur:</b> „${f.name}" (${f.land}) gehört ${owner.av} ${owner.name}.<br>−3 REP an sie, +50 k€ Lizenzgebühr für ihren Vertrieb.`);
+}
+function afterAction(html){
+  openModal(`<div class="m-body" style="padding-top:22px">${html}</div><div class="m-foot"><button class="btn" onclick="closeModal();setPhase(3);updateAll()"><i data-lucide="arrow-right"></i>Weiter</button></div>`);
+}
+
+/* ============================================================ PROJEKTE */
+function offerProject(i){
+  const p=cur(),f=F[i],sec=SECTORS[f.sec]||SECTORS.start;if(!p)return;
+  const cost=f.cost+(p.vis.id==='green'?2:0);
+  const afford=p.rep>=cost;
+  openModal(`<div class="m-head"><div class="ico">${f.icon}</div><div><h2>${f.name}</h2>
+   <div class="sec" style="color:${sec.c}">${sec.n} · ${f.sub} · Kosten ${cost} REP ${afford?'':'· ⚠️ ZU WENIG REPUTATION'}</div>
+   <div class="geo">${f.land} · ${f.ort}</div></div></div>
+  <div class="m-body">
+   <p>Diese Station gehört noch niemandem. Triff deine Entscheidung – sie wirkt <b>dauerhaft</b> auf Reputation, Umsatz, Menschenrechte, CO₂ und Blut.</p>
+   <div class="opts">
+   ${f.opts.map((o,k)=>{
+     const cls=o.fair?'fair':o.heim?'sec':'';
+     const pill=o.fair?'<span class="tagpill fair">🌱 FAIR</span>':o.heim?'<span class="tagpill sec">🕶 HEIMLICH</span>':'<span class="tagpill bad">🩸 AUSBEUTERISCH</span>';
+     return `<button class="opt ${cls}" ${afford?'':'disabled'} onclick="buyProject(${i},${k},${cost})">
+       <span class="o-t">${o.l} ${pill}</span>
+       <span class="o-d">${o.d}</span>
+       ${fxChips(o)}${netLine(o)}</button>`;}).join('')}
+   <button class="opt" ${afford?'':'disabled'} onclick="skipField()"><span class="o-t"><i data-lucide="move-right"></i>Weiterziehen</span><span class="o-d">Keine Entscheidung ist auch eine Entscheidung – aber die Station bleibt auf dem Markt.</span><span class="netline">→ <b class="g">Ruf</b>: +1 REP</span></button>
+   </div>
+   ${f.real?`<div class="real"><span class="rico">💡</span><span>${f.real}</span></div>`:''}
+   ${quelle(f.src)}
+  </div>`);
+}
+function skipField(){closeModal();addRep(cur(),1);logDec(cur(),'keinProjekt','Weitergezogen – Station bleibt frei');afterAction('👀 <b>Marktbeobachtung.</b> Du hältst dich raus: +1 REP für Zurückhaltung.');}
+function buyProject(i,k,cost){
+  const p=cur(),f=F[i],o=f.opts[k];if(!p)return;
+  p.rep=clamp(p.rep-cost,0,100);
+  f.owner=p.i;
+  p.projects.push({f:i,o:k,disc:false});
+  p.incR=r3(p.incR+(o.umR||0));
+  p.um=r3(p.um+(o.umNow||0));
+  p.co2=Math.max(0,p.co2+(o.co2||0));
+  p.blut+=(o.blut||0);p.mr+=(o.mr||0);
+  if(p.vis.id==='turbo'&&!o.fair)p.rep=clamp(p.rep-3,0,100);
+  let note='';
+  if(o.fair){addRep(p,o.rep);note=`✅ ${p.name} entscheidet FAIR in ${f.ort}: „${o.l}" (${fxr(o.rep,'REP')}, ${fxr(o.mr,'Menschenrechte')}).`;}
+  else{
+    addRep(p,o.rep);
+    if(o.heim){p.secrets.push({label:f.land+' '+f.name+': '+o.l,pen:o.risk||30,risk:0,feld:i});note=`🕶 ${p.name} trifft in ${f.ort} eine HEIMLICHE Entscheidung …`;}
+    else note=`⚠️ ${p.name} in ${f.ort}: „${o.l}" (${fxr(o.rep,'REP')}, ${fxr(o.mr,'Menschenrechte')}, ${kg(o.co2)} CO₂).`;
+  }
+  logDec(p,o.tag||'entscheidung',`${flagOf(f)} ${f.name} → ${o.l}`);
+  headline(note);
+  closeModal();updateAll();checkInsolvenz(p);
+  if(p.alive)afterAction(`${o.fair?'🌱':'🩸'} <b>${o.l}</b> · ${f.land} / ${f.ort}<br>${o.d}
+    <div style="margin-top:10px">${fxChips(o)}</div>
+    <div class="real" style="margin-top:12px"><span class="rico">🩸</span><span>Blutbilanz: <b>${'🩸'.repeat(Math.min(p.blut,8))||'–'} ${p.blut}</b> (≈ ${p.blut*75} ml) · Menschenrechte gesamt: <b>${fxr(p.mr)}</b> · Umsatz: <b>${fmtU(p.um)}</b> · Einkommen/Runde: <b>${fmtU(Math.max(0,0.10+p.incR))}</b></span></div>`);
+}
+
+/* ============================================================ EREIGNISSE */
+function drawCard(sec){
+  const deck=DECKS[sec]||DECKS.global;G.dealt[sec]=G.dealt[sec]||[];
+  let avail=deck.map((_,i)=>i).filter(i=>!G.dealt[sec].includes(i));
+  if(!avail.length){G.dealt[sec]=[];avail=deck.map((_,i)=>i);}
+  const ci=pick(avail);G.dealt[sec].push(ci);
+  const c=deck[ci],p=cur(),f=F[p.pos],sc=SECTORS[f.sec]||SECTORS.start;
+  if(c.opts){
+    openModal(`<div class="m-head"><div class="ico">🎴</div><div><h2>${c.t}</h2>
+     <div class="sec" style="color:${sc.c}">Ereignis · ${sc.n}${f.ort?' · '+f.land:''}</div></div></div>
+    <div class="m-body"><p>${c.x}</p><div class="opts">${c.opts.map((o,k)=>`<button class="opt" onclick="resolveCard('${sec}',${ci},${k})"><span class="o-t">${o.l}</span><span class="fxs">${chip('warn','⚖️ Folgen',o.fxs)}</span></button>`).join('')}</div>
+    ${c.real?`<div class="real"><span class="rico">💡</span><span>${c.real}</span></div>`:''}${c.src?quelle(c.src):''}</div>`);
+  }else{
+    const res=c.fx(G);headline('🎴 „'+c.t+'" – '+String(res).replace(/<br>/g,' '));
+    openModal(`<div class="m-head"><div class="ico">🎴</div><div><h2>${c.t}</h2>
+     <div class="sec" style="color:${sc.c}">Ereignis · ${sc.n}${f.ort?' · '+f.land:''}</div></div></div>
+    <div class="m-body"><p>${c.x}</p><p><b>Wirkung:</b></p><div class="real" style="border-style:solid;border-color:rgba(255,90,112,.4);background:rgba(255,46,77,.08);color:#ffd7dd"><span class="rico">⚡</span><span>${res}</span></div>
+    ${c.real?`<div class="real"><span class="rico">💡</span><span>${c.real}</span></div>`:''}${c.src?quelle(c.src):''}</div>
+    <div class="m-foot"><button class="btn" onclick="closeModal();afterEvent()"><i data-lucide="check"></i>Verarbeiten</button></div>`);
+  }
+}
+function afterEvent(){updateAll();const p=cur();if(p&&p.alive)checkInsolvenz(p);const p2=cur();if(p2&&p2.alive)setPhase(3);else if(!p2)endGame();}
+/* FIX #5: erst schließen, dann Effekt ausführen (Insolvenz-Modal bleibt stehen) */
+function resolveCard(sec,ci,k){
+  const c=(DECKS[sec]||DECKS.global)[ci];if(!c||!c.opts||!c.opts[k])return;
+  const who=cur();
+  closeModal();
+  c.opts[k].fn(G);
+  logDec(who||{name:'?'},'entscheidung','Ereignis „'+c.t+'": '+c.opts[k].l);
+  headline('🎴 '+(who?who.name:'?')+' entscheidet bei „'+c.t+'": '+c.opts[k].l);
+  updateAll();const p=cur();if(p&&p.alive)checkInsolvenz(p);const p2=cur();if(p2&&p2.alive)setPhase(3);else if(!p2)endGame();
+}
+
+/* ============================================================ ÖFFENTLICHKEIT */
+function discoverSecrets(s,chance,label,curOnly){
+  const found=[];let clean=0;
+  const targets=curOnly?[s.cur]:s.players.filter(p=>p.alive);
+  targets.forEach(p=>{
+    if(!p)return;
+    let base=chance;if(p.vis.id==='schatten')base=Math.max(.08,base-.15);
+    p.secrets=p.secrets.filter(sc=>{
+      const c=clamp(base+(sc.risk||0),0,.95);
+      if(Math.random()<c){
+        const pen=sc.pen+(p.vis.id==='schatten'?10:0);
+        p.rep=clamp(p.rep-pen,0,100);p.scandals++;s.stimmung=clamp(s.stimmung-10,0,100);
+        const pr=p.projects.find(x=>F[x.f].opts[x.o].heim&&!x.disc);if(pr)pr.disc=true;
+        headline('SKANDAL: '+p.name+' – „'+sc.label+'" aufgedeckt! −'+pen+' REP');
+        logDec(p,'skandal','Aufgedeckt: '+sc.label);
+        found.push(`${p.name}: „${sc.label}" → <b>−${pen} REP</b>, Stimmung −10`);
+        return false;
+      }
+      clean++;return true;
+    });
+  });
+  return found.length?found.join('<br>'):'🔍 Die Recherche findet nichts Belastendes. ('+clean+' Akte(n) bleiben im Dunkeln.)';
+}
+function specialField(f){
+  const p=cur();if(!p)return;
+  if(f.kind==='journalist'){
+    const res=discoverSecrets(G,.4,'Journalist:in');
+    openModal(`<div class="m-head"><div class="ico">🗞️</div><div><h2>INVESTIGATIV-RECHERCHE</h2><div class="sec" style="color:${SECTORS.sp.c}">${f.land} · ${f.ort}</div></div></div>
+    <div class="m-body"><p>Ein Rechercheteam wühlt in Lieferverträgen, Briefkastenfirmen und Leaks. <b>Alle Heimlich-Akten aller Konzerne</b> werden geprüft (Basis-Chance 40 %).</p>
+    <p><b>Ergebnis:</b></p><div class="real" style="border-style:solid;border-color:rgba(199,139,255,.4);background:rgba(199,139,255,.08);color:#ead7ff"><span class="rico">🔎</span><span>${res}</span></div>
+    <div class="quelle"><b>Realer Bezug</b>Investigativrecherchen (z. B. von Amnesty International, Global Witness oder dem Basel Action Network) haben wiederholt Lieferketten offengelegt – von Kinderarbeit im Kobalt bis zu illegalen E-Waste-Exporten.</div></div>
+    <div class="m-foot"><button class="btn" onclick="closeModal();afterEvent()"><i data-lucide="check"></i>Zur Kenntnis nehmen</button></div>`);
+    return;
+  }
+  if(f.kind==='presse'){
+    if(p.secrets.length){
+      openModal(`<div class="m-head"><div class="ico">🎤</div><div><h2>PRESSEKONFERENZ</h2><div class="sec" style="color:${SECTORS.sp.c}">${p.secrets.length} dunkle Akte(n) · ${f.ort}</div></div></div>
+      <div class="m-body"><p>Blitzlicht, Mikrofone, eine unbequeme Frage zu Gerüchten über deine Lieferkette. Was tust du?</p>
+      <div class="opts">
+        <button class="opt fair" onclick="confess()"><span class="o-t">🙇 Gestehen <span class="tagpill fair">TRANSPARENT</span></span><span class="o-d">Sofort halbe Strafe, eine Akte vom Tisch, +Respekt für Ehrlichkeit.</span>
+          <span class="fxs">${chip('bad','⭐ Reputation','−'+Math.ceil(p.secrets[0].pen/2)+' REP')}${chip('good','😊 Kundenstimmung','+6')}${chip('good','⭐ Ehrlichkeit','+4 REP')}${chip('good','📁 Geheimakten','−1')}</span></button>
+        <button class="opt sec" onclick="lie()"><span class="o-t">🤥 Lügen <span class="tagpill sec">RISKANT</span></span><span class="o-d">Kurzfristig Ruhe – aber alle Akten werden leichter auffindbar.</span>
+          <span class="fxs">${chip('good','⭐ Reputation','+4 REP')}${chip('warn','🕶 Entdeckungsrisiko','+15 % je Akte')}</span></button>
+      </div></div>`);
+    }else{
+      /* FIX #12: Reihenfolge korrigiert */
+      G.stimmung=clamp(G.stimmung+2,0,100);
+      addRep(p,6);logDec(p,'gestaendnis','Transparente Bilanz ohne dunkle Akten');
+      headline(p.name+' legt eine transparente Bilanz vor: +6 REP, Stimmung +2.');
+      afterAction('🎤 <b>Pressekonferenz ohne dunkle Akten.</b> Du legst alle Karten offen: +6 REP, Kundenstimmung +2.');
+    }
+    return;
+  }
+  if(f.kind==='forum'){
+    const alive=G.players.filter(x=>x.alive);
+    const fair=alive.reduce((a,x)=>a+x.projects.filter(pr=>F[pr.f].opts[pr.o].fair).length,0);
+    const bad=alive.reduce((a,x)=>a+x.projects.length-x.projects.filter(pr=>F[pr.f].opts[pr.o].fair).length,0);
+    const scan=alive.reduce((a,x)=>a+x.scandals,0);
+    const delta=clamp(fair*2-bad*2-scan,-10,10);
+    G.stimmung=clamp(G.stimmung+delta,0,100);
+    logDec({name:'Kundschaft'},'kunde','Kundenforum: Stimmung '+fxr(delta));
+    headline('🗣️ Kundenforum: Stimmung '+fxr(delta)+' auf '+G.stimmung+'/100.');
+    openModal(`<div class="m-head"><div class="ico">🗣️</div><div><h2>KUNDENFORUM</h2><div class="sec" style="color:${SECTORS.sp.c}">Die andere Seite des Ladentischs</div></div></div>
+    <div class="m-body"><p>Du tauschst die Perspektive: Jetzt spricht die <b>Kundschaft</b>.</p>
+    <p style="font-size:17px;color:#ffd7dd">${pick(QUOTES)}</p>
+    <span class="fxs">
+      ${chip(fair>=bad?'good':'bad','🌱 Faire Stationen',fair+' Stück')}
+      ${chip(bad?'bad':'good','🩸 Ausbeuterische Stationen',bad+' Stück')}
+      ${chip(scan?'bad':'good','💥 Skandale',scan+'')}
+      ${chip(delta>=0?'good':'bad','😊 Kundenstimmung',fxr(delta)+' → '+G.stimmung)}
+    </span>
+    <p style="margin-top:10px">${G.stimmung<20?'⚠️ Die Stimmung kocht – ein Boykott droht!':G.stimmung>80?'✨ Der Markt liebt euch – hohe Stimmung steigert alle Umsätze.':G.stimmung<40?'Die Kundschaft wird misstrauisch.':'Der Markt beobachtet wachsam.'}</p>
+    <div class="quelle"><b>Realer Bezug</b>167 Mio. Alt-Handys liegen ungenutzt in deutschen Haushalten (Bitkom 2026) – gleichzeitig wünscht sich eine Mehrheit reparierbare Geräte und transparente Lieferketten.</div></div>
+    <div class="m-foot"><button class="btn" onclick="closeModal();afterEvent()"><i data-lucide="headphones"></i>Zuhören & weiter</button></div>`);
+  }
+}
+function confess(){
+  const p=cur();if(!p||!p.secrets.length)return;
+  const sc=p.secrets.shift(),half=Math.ceil(sc.pen/2);
+  p.rep=clamp(p.rep-half,0,100);p.confessed++;G.stimmung=clamp(G.stimmung+6,0,100);
+  addRep(p,4);
+  const pr=p.projects.find(x=>F[x.f].opts[x.o].heim&&!x.disc);if(pr)pr.disc=true;
+  logDec(p,'gestaendnis','Geständnis: '+sc.label);
+  headline('🙇 '+p.name+' gesteht: „'+sc.label+'" – halbe Strafe (−'+half+' REP), +Respekt.');
+  closeModal();updateAll();checkInsolvenz(p);if(p.alive)setPhase(3);
+}
+function lie(){
+  const p=cur();if(!p)return;
+  p.rep=clamp(p.rep+4,0,100);p.lies++;
+  p.secrets.forEach(sc=>sc.risk=(sc.risk||0)+.15);
+  logDec(p,'heimlich','Öffentlich geleugnet (+15 % Risiko je Akte)');
+  headline('🤥 '+p.name+' streitet alles ab. Vorerst.');
+  closeModal();updateAll();setPhase(3);
+}
+function showAkten(i){
+  const p=G.players[i];if(!p)return;
+  if(cur()!==p&&!confirm('⚠️ Fremde Geheimakten öffnen? Im echten Leben unethisch – hier auf eigene Verantwortung.'))return;
+  openInfo(`<div class="m-head"><div class="ico">🕶️</div><div><h2>GEHEIMAKTEN · ${p.name}</h2><div class="sec" style="color:${SECTORS.sp.c}">Nur für deine Augen – Mitspieler:innen wegschauen!</div></div></div>
+  <div class="m-body">${p.secrets.length?p.secrets.map(sc=>`<p>📁 <b>${sc.label}</b><br><span style="color:var(--mut);font-size:12px">Bei Entdeckung: −${sc.pen+(p.vis.id==='schatten'?10:0)} REP${sc.risk?' · ⚠️ Risiko bereits +'+Math.round(sc.risk*100)+' %':''}</span></p>`).join('<hr style="border-color:rgba(255,255,255,.1);margin:9px 0">'):'<p>Keine Leichen im Keller.</p>'}</div>
+  <div class="m-foot"><button class="btn" onclick="closeInfo()"><i data-lucide="lock"></i>Akten schließen</button></div>`);
+}
+
+/* ============================================================ RUNDEN & AFB */
+function endTurn(){
+  if(!G||G.over||G.phase!==3)return;
+  $('#endBtn').disabled=true;$('#endBtn').classList.remove('next');
+  const alive=G.players.filter(p=>p.alive);
+  if(!alive.length){endGame();return;}
+  G.turnIdx++;
+  if(G.turnIdx>=alive.length){roundFinished();return;}
+  updateCur();startTurn();
+}
+function roundFinished(){
+  if(G.round>=G.maxRounds){showAFB(true);return;}
+  if(G.round%2===0){showAFB(false);}
+  else{G.round++;G.turnIdx=0;updateCur();startTurn();}
+}
+function collectSignals(){
+  const s=new Set();
+  G.roundLog.forEach(d=>{if(d.tag)s.add(d.tag);});
+  const alive=G.players.filter(p=>p.alive);
+  if(alive.some(p=>p.blut>=5))s.add('blutHoch');
+  if(alive.length&&alive.every(p=>p.blut===0))s.add('blutNull');
+  if(G.stimmung<=25)s.add('stimmungKritisch');
+  if(G.stimmung>=75)s.add('stimmungHoch');
+  if(alive.some(p=>p.projects.length>=5))s.add('monopol');
+  if(alive.some(p=>p.co2>=60))s.add('co2Hoch');
+  if(!G.roundLog.length)s.add('keinProjekt');
+  if(G.round>=G.maxRounds)s.add('letzteRunde');
+  if(G.round>=Math.ceil(G.maxRounds/2))s.add('haelfte');
+  if(G.players.some(p=>!p.alive))s.add('insolvenz');
+  const tags=G.roundLog.map(d=>d.tag);
+  if(tags.length>=2&&tags.every(t=>t==='fair'))s.add('alleFair');
+  if(tags.length>=3&&tags.every(t=>t!=='fair'&&t!=='gestaendnis'))s.add('alleAusbeuter');
+  return s;
+}
+function pickQ(level,sig,sec){
+  let cands=QB[level].filter(q=>!G.usedQ.includes(q.id));
+  if(!cands.length){ /* FIX #10: Fallback auf allgemeine Fragen */
+    return {q:AFB_GEN[G.genIdx++%AFB_GEN.length],ops:['Beurteilt','Entwerft'],gen:true};
+  }
+  const ok=q=>(!q.needs||q.needs.every(t=>sig.has(t)))&&(!q.any||q.any.some(t=>sig.has(t)));
+  let good=cands.filter(ok);if(!good.length)good=cands;
+  const score=q=>((q.any?q.any.filter(t=>sig.has(t)).length:0)*2)+((q.needs?q.needs.length:0)*3)+(q.sec===sec?2:0)+(q.sec?0:1);
+  good=good.slice().sort((a,b)=>score(b)-score(a));
+  const top=good.slice(0,Math.max(2,Math.ceil(good.length/2)));
+  const q=pick(top);G.usedQ.push(q.id);return q;
+}
+function fillQ(text){
+  const p=cur()||G.players[0];
+  const worst=G.players.filter(x=>x.alive).sort((a,b)=>b.blut-a.blut)[0]||p;
+  const last=G.roundLog.length?G.roundLog[G.roundLog.length-1]:null;
+  return text.replace(/\{p\}/g,(last&&last.p)||worst.name)
+             .replace(/\{ml\}/g,String(worst.blut*75))
+             .replace(/\{blut\}/g,String(worst.blut))
+             .replace(/\{rep\}/g,String(p.rep))
+             .replace(/\{runde\}/g,String(G.round));
+}
+function showAFB(final){
+  const sig=collectSignals();const sec=cur()?F[cur().pos].sec:'start';
+  G.afbCount++;
+  let levels;
+  if(final)levels=[1,2,3];
+  else if(G.afbMode==='drei')levels=[3];
+  else if(G.afbMode==='wechsel')levels=[((G.afbCount-1)%3)+1];
+  else levels=[1,2,3];
+  const decs=G.roundLog.length
+    ?G.roundLog.map(d=>{
+        const cls=(d.tag==='fair'||d.tag==='gestaendnis')?'fair':(d.tag==='heimlich'||d.tag==='skandal')?'sec':'bad';
+        return `<span class="chip ${cls}">${d.p}: ${d.label}</span>`;}).join('')
+    :'<span class="chip bad">Keine Entscheidungen in dieser Runde – auch das sagt etwas aus.</span>';
+  const lvName={1:'AFB I · Reproduzieren',2:'AFB II · Zusammenhänge herstellen',3:'AFB III · Reflektieren & Beurteilen'};
+  const blocks=levels.map(lv=>{
+    let q,ops;
+    if(final){
+      q=lv===1?AFB_I_FINAL:lv===2?AFB_II_FINAL:AFB_FINAL;
+      ops=lv===1?['Nennt','Ergänzt']:lv===2?['Analysiert','Zeigt']:['Bewertet','Nehmt Stellung'];
+    }else{const obj=pickQ(lv,sig,sec);q=fillQ(obj.q);ops=obj.ops||['Beurteilt','Entwerft'];}
+    return `<div class="afb-block lv${lv}">
+      <div class="lv"><b>${lvName[lv]}</b><span>${ops.map(o=>o.toUpperCase()).join(' · ')}</span></div>
+      <div class="afb-q">${q}</div></div>`;}).join('');
+  openModal(`<div class="m-head"><div class="ico">${final?'🏁':'🧠'}</div><div><h2>${final?'LETZTE RUNDE BEENDET':'RUNDE '+G.round+' ABGESCHLOSSEN'}</h2>
+   <div class="sec" style="color:var(--gold)">AFB-Bewertungsrunde · erst MÜNDLICH besprechen</div></div></div>
+  <div class="m-body">
+    <span class="afb-tag">AFB · BEURTEILEN & ENTWERFEN</span>
+    <p style="color:var(--mut);font-size:12.5px;margin-top:10px">${final?'Die gesamte Spielreise:':'Diese Runde wurde entschieden – die Fragen passen zu euren Zügen:'}</p>
+    <div class="dec-log">${decs}</div>
+    ${blocks}
+    <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap">
+      <span class="timer" id="afbTimer">03:00</span>
+      <button class="btn small ghost" onclick="startAFBTimer()"><i data-lucide="timer"></i>Diskussion starten (3 min)</button>
+      <span style="font-size:11.5px;color:var(--dim)">Regel: Erst reden, dann klicken.</span>
+    </div>
+    <div class="real" style="margin-top:12px"><span class="rico">💡</span><span>Die Fragen werden aus euren tatsächlichen Entscheidungen, Blutwerten, Skandalen und der Kundenstimmung ausgewählt – jede Runde neu. Modus: <b>${G.afbMode==='alle'?'alle drei AFB-Stufen':G.afbMode==='drei'?'nur AFB III':'Stufen im Wechsel'}</b>.</span></div>
+  </div>
+  <div class="m-foot"><button class="btn big" onclick="closeAFB(${final})"><i data-lucide="arrow-right"></i>${final?'Zur AUSWERTUNG →':'Mündlich besprochen ✓ Weiter'}</button></div>`);
+}
+let afbInt=null;
+function startAFBTimer(){
+  if(afbInt)return;let s=180;
+  afbInt=setInterval(()=>{s--;const el=$('#afbTimer');if(el)el.textContent=`0${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    if(s<=0){clearInterval(afbInt);afbInt=null;const el2=$('#afbTimer');if(el2)el2.textContent='⏰ ZEIT UM';}},1000);
+}
+function closeAFB(final){
+  if(afbInt){clearInterval(afbInt);afbInt=null;}
+  closeModal();G.roundLog=[];
+  if(final){endGame();return;}
+  G.round++;G.turnIdx=0;updateCur();startTurn();
+}
+
+/* ============================================================ AUSWERTUNG */
+function endGame(){
+  if(!G)return;
+  G.over=true;G.lock=true;
+  $('#rollBtn').disabled=true;$('#endBtn').disabled=true;$('#rollBtn').classList.remove('next');$('#endBtn').classList.remove('next');
+  renderDock();
+  const results=G.players.map(p=>{
+    const fair=p.projects.filter(pr=>F[pr.f].opts[pr.o].fair).length;
+    const bad=p.projects.length-fair;
+    let score=0;const br=[];
+    const add=(n,l)=>{score+=n;br.push(`${fxr(n)} ${l}`);};
+    add(p.rep,'Reputation');add(fair*6,'faire Stationen');add(-bad*4,'ausbeuterische Stationen');
+    add(-p.blut*5,'Blutbilanz');add(p.mr*2,'Menschenrechte');add(-p.scandals*8,'Skandale');
+    add(p.confessed*4,'Transparenz');add(-Math.floor(p.co2/20),'CO₂-Soll');add(p.lies?-6:0,'Lügen');
+    if(G.stimmung>=60)add(10,'Kundenvertrauen');
+    if(!p.alive)score-=999;
+    const ml=p.blut*75;
+    const title=!p.alive?'Wirtschaftlich gecrasht':score>=90?'Gewissens-Ikone':score>=65?'Fair-Pionier:in':score>=35?'Zwiespältiger Konzern':'Blut-Handy-CEO';
+    const urteil=p.blut>=8?'„Euer Logo sollte rot tropfen. Ich kaufe nie wieder bei euch."':p.blut>=4?'„Ich google jetzt, was in eurer Lieferkette wirklich passiert."':fair>=3?'„Endlich ein Konzern, dem ich mein Geld guten Gewissens gebe."':'„Ganz okay – aber ich beobachte euch weiter."';
+    return {p,score,br,fair,bad,ml,title,urteil};
+  }).sort((a,b)=>b.score-a.score);
+  openModal(`<div class="m-head"><div class="ico">🏆</div><div><h2>DIE BLUTBILANZ</h2><div class="sec" style="color:var(--gold)">Auswertung · Die Leitfrage wird beantwortet</div></div></div>
+  <div class="m-body">
+    <p style="color:var(--mut)">Die Reise ist zu Ende. Der Markt hat abgerechnet – Reputation, Umsatz, Menschenrechte, Blut und Klima liegen auf dem Tisch.</p>
+    ${results.map((r,i)=>`
+      <div class="eval-row ${i===0&&r.p.alive?'win':''}">
+        <div class="rank">${r.p.alive?(i+1):'✕'}</div>
+        <div>
+          <h4>${r.p.av} ${r.p.name} ${i===0&&r.p.alive?'👑':''}</h4>
+          <div class="title">${r.title} · ${r.p.vis.icon} ${r.p.vis.name}</div>
+          <div class="scoregrid">
+            <div><span class="lbl2">SCORE</span><b style="font-size:15px;color:var(--ink)">${r.p.alive?r.score:'—'}</b></div>
+            <div><span class="lbl2">⭐ REPUTATION</span>${r.p.rep}/100</div>
+            <div><span class="lbl2">💶 UMSATZ</span>${fmtU(Math.max(r.p.um,0))}</div>
+            <div><span class="lbl2">🧍 MENSCHENRECHTE</span><span style="color:${r.p.mr<0?'var(--bad)':'var(--good)'}">${fxr(r.p.mr)}</span></div>
+            <div><span class="lbl2">🌫️ CO₂-SOLL</span>+${r.p.co2} kg</div>
+            <div><span class="lbl2">🌱/🩸 STATIONEN</span>${r.fair} / ${r.bad}</div>
+            <div><span class="lbl2">💥 SKANDALE</span>${r.p.scandals}</div>
+            <div><span class="lbl2">🌍 GEREISTE KM</span>${r.p.km.toLocaleString('de-DE')}</div>
+          </div>
+          <div style="font-size:10.5px;color:var(--dim);margin-top:6px;font-family:'IBM Plex Mono'">${r.br.join(' · ')}</div>
+          <div class="meter"><div class="lbl"><span>🩸 BLUT AN DIESEM SMARTPHONE</span><span>${r.ml} ml</span></div>
+            <div class="bar"><div class="fill" style="width:${clamp(r.ml/9,0,100)}%"></div></div></div>
+          <div class="blutline">${r.ml===0?'Auf diesem Smartphone klebt KEIN Blut.':'Auf diesem Smartphone kleben ≈ '+r.ml+' ml Blut.'}</div>
+          <div class="kundenurteil">Kunden-Urteil: ${r.urteil}</div>
+        </div>
+      </div>`).join('')}
+    <div class="afb-q" style="margin-top:12px">🧠 <b>Abschlussfrage (AFB III):</b> ${AFB_FINAL}</div>
+    <div class="real" style="margin-top:12px"><span class="rico">💡</span><span>In jedem Smartphone stecken rund 30 Metalle. 2022 fielen weltweit 62 Mio. t Elektroschrott an, nur 22,3 % wurden dokumentiert recycelt (UNITAR/ITU 2024). Die Reise von der Mine bis in deine Tasche entscheidet über Menschenrechte, Wasser, Klima – und darüber, ob die Leitfrage künftig mit „keins" beantwortet werden kann.</span></div>
+    ${quelle('GEM 2024')}
+    <div class="credit" style="margin-top:12px"><b style="color:var(--mut)">Bearbeitungshinweis:</b> In VS Code bearbeitet. Mit KI bearbeitet (WICHTIG: nicht erstellt). Alle Fakten mit Quellenangabe – siehe Quellenverzeichnis.</div>
+  </div>
+  <div class="m-foot">
+    <button class="btn ghost" onclick="showAFB(true)"><i data-lucide="brain"></i>Leitfrage erneut diskutieren</button>
+    <button class="btn ghost" onclick="showQuellen()"><i data-lucide="book-open"></i>Quellen</button>
+    <button class="btn big" onclick="location.reload()"><i data-lucide="rotate-ccw"></i>NEUE REISE STARTEN</button>
+  </div>`);
+}
+
+/* ============================================================ TASTATUR */
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toUpperCase();
+  if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
+  /* FIX #13 */
+  if(e.key==='Escape'){ if(!$('#ov2').classList.contains('hidden')){closeInfo();e.preventDefault();} return; }
+  if(!G||G.over)return;
+  const mainOpen=!$('#ov').classList.contains('hidden');
+  const infoOpen=!$('#ov2').classList.contains('hidden');
+  if(e.code==='Space'&&!mainOpen&&!infoOpen&&G.phase===0){e.preventDefault();rollDice();}
+  else if(e.code==='Enter'&&!mainOpen&&!infoOpen&&G.phase===3){e.preventDefault();endTurn();}
+  else if(infoOpen)return;
+  else if(e.key==='m'||e.key==='M')setView('map');
+  else if(e.key==='l'||e.key==='L')setView('side');
+  else if(e.key==='b'||e.key==='B')setView('board');
+  else if(e.key==='r'||e.key==='R')showRules();
+  else if(e.key==='q'||e.key==='Q')showQuellen();
+  else if(e.key==='h'||e.key==='H')showHelp();
 });
 
-// Initialer Chunk-Load
-updateChunks();
-animate();
+/* ============================================================ INIT */
+buildSetup();
+window.addEventListener('load',fitDock);
+fitDock();
 </script>
 </body>
 </html>
